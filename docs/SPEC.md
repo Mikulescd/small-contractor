@@ -31,6 +31,8 @@ Plus terminal state `lost` (with reason).
 - [ ] Crews (named groups of users / subcontractors)
 - [ ] Calendar: schedule jobs to crews by day; crew mobile "My jobs today" view
 - [ ] Crew can mark started/complete and upload completion photos
+  - "Started" logs a timeline note (kind `note`, `data.event = 'crew_started'`); it does not change the stage
+  - "Complete" moves the job from `scheduled` to `complete`
 - [ ] Invoices from signed estimate (deposit / progress / final)
 - [ ] Online payment via Stripe payment link; mark paid manually for checks
 - [ ] QuickBooks Online sync: customers + invoices + payments
