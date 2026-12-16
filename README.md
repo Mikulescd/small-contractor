@@ -20,7 +20,7 @@ pnpm dev
 | --- | --- |
 | `pnpm dev` | Run the app at http://localhost:3000 |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | Checks to run before every commit |
-| `pnpm test:e2e` | Playwright (mobile + desktop) |
+| `pnpm test:e2e` | Playwright on a production build (375px phone + desktop; needs `supabase start`) |
 | `pnpm test:db` | pgTAP tests for RLS / tenancy (needs `supabase start`) |
 | `supabase db reset` | Re-run all migrations + seed locally |
 | `pnpm db:types` | Regenerate DB types after a migration |

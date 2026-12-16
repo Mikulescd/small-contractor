@@ -1,12 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { authRedirectFor } from "@/lib/auth/routes";
 import type { Database } from "@/lib/database.types";
 import { getPublicEnv } from "@/lib/env";
 
 /**
- * Refreshes the Supabase auth session on every request and writes updated
- * cookies to both the request (for Server Components) and the response (for the browser).
+ * Refreshes the Supabase auth session on every request, then redirects
+ * signed-out users to /login (and signed-in users away from /login, /signup).
  */
 export async function updateSession(request: NextRequest) {
   const env = getPublicEnv();
@@ -34,8 +35,17 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Do not put code between client creation and this call: it triggers the token refresh.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
 
-  // Route protection (redirect to /login) is added with the auth screens.
+  const target = authRedirectFor(request.nextUrl.pathname, request.nextUrl.search, !!data?.claims);
+  if (target) {
+    const redirect = NextResponse.redirect(new URL(target, request.url));
+    // Keep any refreshed session cookies.
+    for (const cookie of response.cookies.getAll()) {
+      redirect.cookies.set(cookie);
+    }
+    return redirect;
+  }
+
   return response;
 }

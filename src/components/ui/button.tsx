@@ -30,6 +30,8 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        // Mobile-first: 48px tall for gloved hands on job sites.
+        touch: "h-12 gap-2 px-4 text-base",
       },
     },
     defaultVariants: {

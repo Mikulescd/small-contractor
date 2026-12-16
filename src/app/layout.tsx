@@ -23,6 +23,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // lets the bottom nav respect the iPhone home-bar safe area
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

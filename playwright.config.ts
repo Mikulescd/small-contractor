@@ -14,13 +14,15 @@ export default defineConfig({
   },
   projects: [
     // Mobile first: crews and sales reps are on phones.
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // 375px wide: the narrowest phone we support (CLAUDE.md).
+    { name: "mobile", use: { ...devices["Pixel 7"], viewport: { width: 375, height: 740 } } },
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
-    command: `pnpm dev --port ${PORT}`,
+    // Test a production build: no on-demand compiling, and it matches what we deploy.
+    command: `pnpm build && pnpm start --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 300_000,
   },
 });
