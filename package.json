@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
-    "test:db": "supabase test db"
+    "test:db": "supabase test db",
+    "db:seed": "docker exec -i supabase_db_roofcrm psql -U postgres -d postgres -v ON_ERROR_STOP=1 --single-transaction -q -f - < supabase/seed.sql"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

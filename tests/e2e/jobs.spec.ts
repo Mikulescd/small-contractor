@@ -181,3 +181,22 @@ test("crew only see and update jobs assigned to them", async ({ page, browser })
   await expect(crewPage).toHaveURL(/\/jobs$/);
   await ctx.close();
 });
+
+test("another company can't see or open your jobs", async ({ page, browser }) => {
+  await signUpWithCompany(page, "Private Roofing");
+  await createContact(page, "Ivy", "Lane", "5 Secret St");
+  await createJobFromContact(page, "7777");
+  const jobUrl = page.url();
+
+  const ctx = await browser.newContext();
+  const other = await ctx.newPage();
+  await signUpWithCompany(other, "Nosy Roofing");
+  await expect(main(other).getByText("Replacement – 5 Secret St")).toHaveCount(0);
+  await other.goto("/jobs?view=list&q=secret");
+  await expect(main(other).getByText("No jobs match these filters.")).toBeVisible();
+  for (const url of [jobUrl, `${jobUrl}/edit`]) {
+    await other.goto(url);
+    await expect(other.getByRole("heading", { name: "Not found" })).toBeVisible();
+  }
+  await ctx.close();
+});
