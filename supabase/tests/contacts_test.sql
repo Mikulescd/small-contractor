@@ -13,7 +13,8 @@ select is((select display_name from contacts where id = '99999999-0000-0000-0000
   'person display name is first + last');
 select is((select display_name from contacts where id = '99999999-0000-0000-0000-000000000002'), 'Acme Gutters',
   'business display name is trimmed business name');
-select is((select count(*)::int from contacts where search_text ilike '%5551234%'), 1,
+select is((select count(*)::int from contacts
+           where company_id = '99999999-9999-9999-9999-999999999999' and search_text ilike '%5551234%'), 1,
   'search matches phone digits regardless of formatting');
 select throws_ok(
   $$ insert into contacts (company_id, kind) values ('99999999-9999-9999-9999-999999999999', 'person') $$,
