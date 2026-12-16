@@ -46,3 +46,21 @@ export async function addCrewMember(ownerEmail: string, fullName: string) {
   if (insError) throw insError;
   return { email };
 }
+
+/** Storage paths of a job's files (admin read, for assertions). */
+export async function jobFilePaths(jobId: string) {
+  const { data, error } = await adminClient().from("job_files").select("storage_path, thumb_path").eq("job_id", jobId);
+  if (error) throw error;
+  return data.flatMap((f) => [f.storage_path, f.thumb_path]).filter((p): p is string => !!p);
+}
+
+/** A normal (non-admin) client signed in as this user, like the browser would be. */
+export async function signedInClient(email: string) {
+  adminClient(); // loads env
+  const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false },
+  });
+  const { error } = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  if (error) throw error;
+  return client;
+}

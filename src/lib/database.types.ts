@@ -117,14 +117,14 @@ isOneToOne: false
                   ]
                 },"job_files": {
                   Row: {
-                    "caption": string | null,"company_id": string,"created_at": string,"id": string,"job_id": string,"kind": string,"storage_path": string,"uploaded_by": string | null
+                    "caption": string | null,"company_id": string,"content_type": string | null,"created_at": string,"file_name": string | null,"id": string,"job_id": string,"kind": string,"size_bytes": number | null,"storage_path": string,"thumb_path": string | null,"uploaded_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "caption"?: string | null,"company_id": string,"created_at"?: string,"id"?: string,"job_id": string,"kind"?: string,"storage_path": string,"uploaded_by"?: string | null
+                    "caption"?: string | null,"company_id": string,"content_type"?: string | null,"created_at"?: string,"file_name"?: string | null,"id"?: string,"job_id": string,"kind"?: string,"size_bytes"?: number | null,"storage_path": string,"thumb_path"?: string | null,"uploaded_by"?: string | null
                   }
                   Update: {
-                    "caption"?: string | null,"company_id"?: string,"created_at"?: string,"id"?: string,"job_id"?: string,"kind"?: string,"storage_path"?: string,"uploaded_by"?: string | null
+                    "caption"?: string | null,"company_id"?: string,"content_type"?: string | null,"created_at"?: string,"file_name"?: string | null,"id"?: string,"job_id"?: string,"kind"?: string,"size_bytes"?: number | null,"storage_path"?: string,"thumb_path"?: string | null,"uploaded_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -271,6 +271,9 @@ isOneToOne: false
                            },
 "is_staff":
 { Args: { "p_company_id": string }; Returns: boolean
+                           },
+"job_file_object_access":
+{ Args: { "p_for_delete"?: boolean,"p_name": string,"p_owner_id"?: string }; Returns: boolean
                            },
 "my_assigned_contact_ids":
 { Args: Record<PropertyKey, never>; Returns: string[]

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
+import { FILE_BUCKET } from "@/lib/files/rules";
 import { defaultJobTitle } from "@/lib/jobs/constants";
 import { parseMoneyToCents } from "@/lib/money";
 import { revalidateApp } from "@/lib/revalidate";
@@ -112,6 +113,17 @@ export async function deleteJob(jobId: string): Promise<ActionResult> {
   if (!isStaffRole(me.membership.role)) return NOT_ALLOWED;
 
   const supabase = await createClient();
+  // Remove the stored photos/documents first; deleting the job removes their rows.
+  const { data: files } = await supabase
+    .from("job_files")
+    .select("storage_path, thumb_path")
+    .eq("company_id", me.membership.companyId)
+    .eq("job_id", jobId);
+  const paths = (files ?? []).flatMap((f) => [f.storage_path, f.thumb_path]).filter((p): p is string => !!p);
+  if (paths.length) {
+    const { error: storageError } = await supabase.storage.from(FILE_BUCKET).remove(paths);
+    if (storageError) return { error: "Couldn't delete the job's files. Please try again." };
+  }
   const { data, error } = await supabase
     .from("jobs")
     .delete()

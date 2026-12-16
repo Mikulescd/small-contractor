@@ -5,12 +5,15 @@ import { ButtonLink } from "@/components/button-link";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { LocalTime } from "@/components/local-time";
 import { AssignPanel } from "@/components/jobs/assign-panel";
+import { FileUploader } from "@/components/jobs/file-uploader";
+import { JobFiles } from "@/components/jobs/job-files";
 import { NoteForm } from "@/components/jobs/note-form";
 import { StagePicker } from "@/components/jobs/stage-picker";
 import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { formatAddress, formatPhone, mapsUrl, telHref } from "@/lib/contacts/format";
 import { jobTypeLabel } from "@/lib/jobs/constants";
+import { listJobFiles } from "@/lib/jobs/files";
 import { getJob, listMembers, listStages } from "@/lib/jobs/queries";
 import { formatCents } from "@/lib/money";
 
@@ -18,11 +21,12 @@ export const metadata = { title: "Job · RoofCRM" };
 
 export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
-  const [me, { job, assignedUserIds, activity }, stages, members] = await Promise.all([
+  const [me, { job, assignedUserIds, activity }, stages, members, files] = await Promise.all([
     requireMembership(),
     getJob(id),
     listStages(),
     listMembers(),
+    listJobFiles(id),
   ]);
   const canEdit = isStaffRole(me.membership.role);
   const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
@@ -82,6 +86,11 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
               ) : null}
             </div>
           </div>
+        </Section>
+
+        <Section title="Photos & documents">
+          <FileUploader companyId={me.membership.companyId} jobId={id} />
+          <JobFiles photos={files.photos} documents={files.documents} names={names} myUserId={me.id} isStaff={canEdit} />
         </Section>
 
         <Section title="Details">
