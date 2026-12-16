@@ -1,0 +1,175 @@
+import { MapPinIcon, PencilIcon, PhoneIcon } from "lucide-react";
+import Link from "next/link";
+
+import { ButtonLink } from "@/components/button-link";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { LocalTime } from "@/components/local-time";
+import { AssignPanel } from "@/components/jobs/assign-panel";
+import { NoteForm } from "@/components/jobs/note-form";
+import { StagePicker } from "@/components/jobs/stage-picker";
+import { isStaffRole } from "@/lib/auth/roles";
+import { requireMembership } from "@/lib/auth/session";
+import { formatAddress, formatPhone, mapsUrl, telHref } from "@/lib/contacts/format";
+import { jobTypeLabel } from "@/lib/jobs/constants";
+import { getJob, listMembers, listStages } from "@/lib/jobs/queries";
+import { formatCents } from "@/lib/money";
+
+export const metadata = { title: "Job · RoofCRM" };
+
+export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
+  const { id } = await params;
+  const [me, { job, assignedUserIds, activity }, stages, members] = await Promise.all([
+    requireMembership(),
+    getJob(id),
+    listStages(),
+    listMembers(),
+  ]);
+  const canEdit = isStaffRole(me.membership.role);
+  const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
+  const stageNames = Object.fromEntries(stages.map((s) => [s.id, s.name]));
+  const pickerStages = stages.filter((s) => !s.is_archived || s.id === job.stage_id);
+  const contact = job.contacts;
+  const property = job.properties;
+  const tel = telHref(contact?.phone);
+
+  return (
+    <>
+      <PageHeader title={job.title} back={{ href: "/jobs", label: "Jobs" }}>
+        {canEdit ? (
+          <ButtonLink variant="outline" size="lg" href={`/jobs/${id}/edit`}>
+            <PencilIcon aria-hidden />
+            Edit
+          </ButtonLink>
+        ) : null}
+      </PageHeader>
+
+      <div className="grid gap-6 p-4 md:max-w-2xl md:p-8">
+        <Section title="Stage">
+          <StagePicker jobId={id} stages={pickerStages} currentStageId={job.stage_id} canMarkLost={canEdit} />
+          {job.job_stages?.system_key === "lost" && job.lost_reason ? (
+            <p className="text-sm">
+              <span className="text-muted-foreground">Lost because: </span>
+              {job.lost_reason}
+            </p>
+          ) : null}
+        </Section>
+
+        <Section title="Customer">
+          <div className="grid gap-3 rounded-xl border p-4">
+            {contact ? (
+              <Link href={`/contacts/${contact.id}`} className="font-medium underline-offset-4 hover:underline">
+                {contact.display_name}
+              </Link>
+            ) : null}
+            {property ? <p>{formatAddress(property)}</p> : <p className="text-muted-foreground">No address</p>}
+            <div className="grid grid-cols-2 gap-2">
+              {tel ? (
+                <a href={tel} className="flex h-12 items-center justify-center gap-2 rounded-lg border font-medium hover:bg-muted/50">
+                  <PhoneIcon className="size-4" aria-hidden />
+                  Call
+                </a>
+              ) : null}
+              {property ? (
+                <a
+                  href={mapsUrl(property)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-12 items-center justify-center gap-2 rounded-lg border font-medium hover:bg-muted/50"
+                >
+                  <MapPinIcon className="size-4" aria-hidden />
+                  Map
+                </a>
+              ) : null}
+            </div>
+          </div>
+        </Section>
+
+        <Section title="Details">
+          <dl className="grid grid-cols-2 gap-4 rounded-xl border p-4">
+            <Detail label="Job type">{jobTypeLabel(job.job_type)}</Detail>
+            <Detail label="Payment">{job.is_insurance ? "Insurance" : "Retail"}</Detail>
+            <Detail label="Estimated value">{formatCents(job.estimated_value_cents) || "—"}</Detail>
+            <Detail label="Sales rep">{job.owner_user_id ? (names[job.owner_user_id] ?? "—") : "Unassigned"}</Detail>
+          </dl>
+        </Section>
+
+        {job.is_insurance ? (
+          <Section title="Insurance claim">
+            <dl className="grid grid-cols-2 gap-4 rounded-xl border p-4">
+              <Detail label="Carrier">{job.insurance_carrier ?? "—"}</Detail>
+              <Detail label="Claim #">{job.claim_number ?? "—"}</Detail>
+              <Detail label="Adjuster">{job.adjuster_name ?? "—"}</Detail>
+              <Detail label="Adjuster phone">
+                {telHref(job.adjuster_phone) ? (
+                  <a href={telHref(job.adjuster_phone)!} className="underline underline-offset-4">
+                    {formatPhone(job.adjuster_phone)}
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </Detail>
+              <Detail label="Deductible">{formatCents(job.deductible_cents) || "—"}</Detail>
+              <Detail label="Date of loss">
+                {job.date_of_loss ? <LocalTime iso={`${job.date_of_loss}T12:00:00`} format="date" /> : "—"}
+              </Detail>
+            </dl>
+          </Section>
+        ) : null}
+
+        <Section title="Assigned">
+          <AssignPanel jobId={id} members={members} assignedUserIds={assignedUserIds} canEdit={canEdit} />
+        </Section>
+
+        <Section title="Timeline">
+          <NoteForm jobId={id} />
+          <ol aria-label="Timeline" className="grid gap-4 border-l pl-4">
+            {activity.map((a) => {
+              const who = a.user_id ? (names[a.user_id] ?? "Someone") : "System";
+              const data = (a.data ?? {}) as { from_stage_id?: string };
+              return (
+                <li key={a.id} className="grid gap-1">
+                  <p className="text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">{who}</span> · <LocalTime iso={a.created_at} />
+                  </p>
+                  {a.kind === "stage_change" ? (
+                    <p className="text-sm">
+                      Moved {data.from_stage_id && stageNames[data.from_stage_id] ? `from ${stageNames[data.from_stage_id]} ` : ""}
+                      to <span className="font-medium">{a.body}</span>
+                    </p>
+                  ) : (
+                    <p className="text-sm whitespace-pre-wrap">{a.body}</p>
+                  )}
+                </li>
+              );
+            })}
+            <li className="grid gap-1">
+              <p className="text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">{job.created_by ? (names[job.created_by] ?? "Someone") : "System"}</span> ·{" "}
+                <LocalTime iso={job.created_at} />
+              </p>
+              <p className="text-sm">Created the job</p>
+            </li>
+          </ol>
+        </Section>
+      </div>
+    </>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="grid gap-3">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="font-medium break-words">{children}</dd>
+    </div>
+  );
+}

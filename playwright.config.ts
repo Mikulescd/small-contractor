@@ -11,6 +11,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "on-first-retry",
+    // Fail a stuck click/fill on its own line instead of at the whole-test timeout.
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
   },
   projects: [
     // Mobile first: crews and sales reps are on phones.

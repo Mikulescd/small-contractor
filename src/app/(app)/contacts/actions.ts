@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
+import { revalidateApp } from "@/lib/revalidate";
 import { createClient } from "@/lib/supabase/server";
 import {
   contactSchema,
@@ -67,9 +68,12 @@ export async function createContact(input: NewContactInput): Promise<ActionResul
       .insert({ company_id: companyId, contact_id: contact.id, ...propertyColumns(address) });
     if (propertyError) {
       // Contact was saved; send them to it so they can add the address again.
+      revalidateApp();
       redirect(`/contacts/${contact.id}?error=address`);
     }
   }
+
+  revalidateApp();
 
   redirect(`/contacts/${contact.id}`);
 }
@@ -88,6 +92,8 @@ export async function updateContact(id: string, input: ContactInput): Promise<Ac
     .eq("id", id)
     .select("id");
   if (error || !data?.length) return FAILED;
+
+  revalidateApp();
 
   redirect(`/contacts/${id}`);
 }
@@ -108,6 +114,8 @@ export async function deleteContact(id: string): Promise<ActionResult> {
   }
   if (error || !data?.length) return { error: "Couldn't delete. Please try again." };
 
+  revalidateApp();
+
   redirect("/contacts");
 }
 
@@ -122,6 +130,8 @@ export async function createProperty(contactId: string, input: PropertyInput): P
     .from("properties")
     .insert({ company_id: me.membership.companyId, contact_id: contactId, ...propertyColumns(parsed.data) });
   if (error) return FAILED;
+
+  revalidateApp();
 
   redirect(`/contacts/${contactId}`);
 }
@@ -142,6 +152,8 @@ export async function updateProperty(contactId: string, propertyId: string, inpu
     .select("id");
   if (error || !data?.length) return FAILED;
 
+  revalidateApp();
+
   redirect(`/contacts/${contactId}`);
 }
 
@@ -161,6 +173,8 @@ export async function deleteProperty(contactId: string, propertyId: string): Pro
     return { error: "This address has jobs, so it can't be deleted." };
   }
   if (error || !data?.length) return { error: "Couldn't delete. Please try again." };
+
+  revalidateApp();
 
   redirect(`/contacts/${contactId}`);
 }

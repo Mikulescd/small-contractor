@@ -1,4 +1,4 @@
-import { MailIcon, MapPinIcon, MessageSquareIcon, PencilIcon, PhoneIcon, PlusIcon } from "lucide-react";
+import { ChevronRightIcon, MailIcon, MapPinIcon, MessageSquareIcon, PencilIcon, PhoneIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -8,12 +8,15 @@ import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { formatAddress, formatPhone, mapsUrl, smsHref, telHref } from "@/lib/contacts/format";
 import { getContact } from "@/lib/contacts/queries";
+import { listJobsForContact } from "@/lib/jobs/queries";
+import { formatCents } from "@/lib/money";
 
 export const metadata = { title: "Contact · RoofCRM" };
 
 export default async function ContactPage({ params, searchParams }: PageProps<"/contacts/[id]">) {
   const [{ id }, { error }] = await Promise.all([params, searchParams]);
   const [{ membership }, contact] = await Promise.all([requireMembership(), getContact(id)]);
+  const jobs = await listJobsForContact(contact.id);
   const canEdit = isStaffRole(membership.role);
 
   const tel = telHref(contact.phone);
@@ -69,6 +72,37 @@ export default async function ContactPage({ params, searchParams }: PageProps<"/
             </Detail>
           ) : null}
         </dl>
+
+        <section className="grid gap-3" aria-label="Jobs">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Jobs</h2>
+            {canEdit ? (
+              <ButtonLink size="lg" href={`/jobs/new?contact=${id}`}>
+                <PlusIcon aria-hidden />
+                New job
+              </ButtonLink>
+            ) : null}
+          </div>
+          {jobs.length === 0 ? (
+            <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">No jobs yet.</p>
+          ) : (
+            <ul className="divide-y rounded-xl border">
+              {jobs.map((j) => (
+                <li key={j.id}>
+                  <Link href={`/jobs/${j.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted/50">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{j.title}</p>
+                      <p className="truncate text-sm text-muted-foreground">
+                        {[j.job_stages?.name, formatCents(j.estimated_value_cents)].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                    <ChevronRightIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section className="grid gap-3" aria-label="Properties">
           <div className="flex items-center justify-between">

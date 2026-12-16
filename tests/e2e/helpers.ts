@@ -28,3 +28,26 @@ export async function signUpWithCompany(page: Page, companyName = "Summit Roofin
 export function field(page: Page, label: string) {
   return page.getByLabel(label, { exact: true }).filter({ visible: true });
 }
+
+/** Create a contact with one address through the UI. Ends on the contact page. */
+export async function createContact(page: Page, first: string, last: string, street?: string) {
+  await page.goto("/contacts/new");
+  await field(page, "First name").fill(first);
+  await field(page, "Last name").fill(last);
+  await field(page, "Phone").fill("555 123 4567");
+  if (street) {
+    await field(page, "Street").fill(street);
+    await field(page, "City").fill("Denver");
+  }
+  await page.getByRole("button", { name: "Save contact" }).click();
+  await expect(page.getByRole("heading", { name: `${first} ${last}` })).toBeVisible();
+}
+
+/** From a contact page: create a job with just a value. Ends on the job page. */
+export async function createJobFromContact(page: Page, value: string) {
+  await page.getByRole("main").getByRole("link", { name: "New job" }).click();
+  await expect(page.getByRole("heading", { name: "New job" })).toBeVisible();
+  await field(page, "Estimated value ($)").fill(value);
+  await page.getByRole("button", { name: "Create job" }).click();
+  await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]{36}$/);
+}

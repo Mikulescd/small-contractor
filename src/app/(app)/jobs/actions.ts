@@ -1,0 +1,214 @@
+"use server";
+
+import { redirect } from "next/navigation";
+
+import { isStaffRole } from "@/lib/auth/roles";
+import { requireMembership } from "@/lib/auth/session";
+import { defaultJobTitle } from "@/lib/jobs/constants";
+import { parseMoneyToCents } from "@/lib/money";
+import { revalidateApp } from "@/lib/revalidate";
+import { createClient } from "@/lib/supabase/server";
+import { jobSchema, moveStageSchema, noteSchema, type JobInput, type NoteInput } from "@/lib/validation/job";
+import { nullIfEmpty } from "@/lib/validation/contact";
+
+export type ActionResult = { error: string } | undefined;
+
+const NOT_ALLOWED = { error: "You don't have permission to do that." };
+const INVALID = { error: "Check the highlighted fields." };
+const FAILED = { error: "Couldn't save. Please try again." };
+
+/** Turns form input into job columns, filling in a title if left blank. */
+async function jobColumns(input: JobInput, companyId: string) {
+  const supabase = await createClient();
+  const [{ data: contact }, { data: property }] = await Promise.all([
+    supabase.from("contacts").select("display_name").eq("company_id", companyId).eq("id", input.contactId).maybeSingle(),
+    input.propertyId
+      ? supabase
+          .from("properties")
+          .select("street, contact_id")
+          .eq("company_id", companyId)
+          .eq("id", input.propertyId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  if (!contact) return null;
+  // The address must belong to the chosen contact.
+  if (input.propertyId && property?.contact_id !== input.contactId) return null;
+
+  const insurance = input.isInsurance;
+  return {
+    contact_id: input.contactId,
+    property_id: nullIfEmpty(input.propertyId),
+    title: input.title || defaultJobTitle(input.jobType, property?.street, contact.display_name),
+    job_type: input.jobType,
+    is_insurance: insurance,
+    estimated_value_cents: parseMoneyToCents(input.estimatedValue) ?? null,
+    owner_user_id: nullIfEmpty(input.ownerUserId),
+    // Insurance details only make sense on insurance jobs.
+    insurance_carrier: insurance ? nullIfEmpty(input.insuranceCarrier) : null,
+    claim_number: insurance ? nullIfEmpty(input.claimNumber) : null,
+    adjuster_name: insurance ? nullIfEmpty(input.adjusterName) : null,
+    adjuster_phone: insurance ? nullIfEmpty(input.adjusterPhone) : null,
+    deductible_cents: insurance ? (parseMoneyToCents(input.deductible) ?? null) : null,
+    date_of_loss: insurance ? nullIfEmpty(input.dateOfLoss) : null,
+  };
+}
+
+export async function createJob(input: JobInput): Promise<ActionResult> {
+  const me = await requireMembership();
+  if (!isStaffRole(me.membership.role)) return NOT_ALLOWED;
+  const parsed = jobSchema.safeParse(input);
+  if (!parsed.success) return INVALID;
+
+  const companyId = me.membership.companyId;
+  const columns = await jobColumns(parsed.data, companyId);
+  if (!columns) return { error: "That contact or address no longer exists." };
+
+  const supabase = await createClient();
+  const { data: lead } = await supabase
+    .from("job_stages")
+    .select("id")
+    .eq("company_id", companyId)
+    .eq("system_key", "lead")
+    .single();
+  if (!lead) return FAILED;
+
+  const { data, error } = await supabase
+    .from("jobs")
+    .insert({ company_id: companyId, stage_id: lead.id, ...columns })
+    .select("id")
+    .single();
+  if (error || !data) return FAILED;
+
+  revalidateApp();
+  redirect(`/jobs/${data.id}`);
+}
+
+export async function updateJob(jobId: string, input: JobInput): Promise<ActionResult> {
+  const me = await requireMembership();
+  if (!isStaffRole(me.membership.role)) return NOT_ALLOWED;
+  const parsed = jobSchema.safeParse(input);
+  if (!parsed.success) return INVALID;
+
+  const companyId = me.membership.companyId;
+  const columns = await jobColumns(parsed.data, companyId);
+  if (!columns) return { error: "That contact or address no longer exists." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("jobs")
+    .update(columns)
+    .eq("company_id", companyId)
+    .eq("id", jobId)
+    .select("id");
+  if (error || !data?.length) return FAILED;
+
+  revalidateApp();
+  redirect(`/jobs/${jobId}`);
+}
+
+export async function deleteJob(jobId: string): Promise<ActionResult> {
+  const me = await requireMembership();
+  if (!isStaffRole(me.membership.role)) return NOT_ALLOWED;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("jobs")
+    .delete()
+    .eq("company_id", me.membership.companyId)
+    .eq("id", jobId)
+    .select("id");
+  if (error || !data?.length) return { error: "Couldn't delete. Please try again." };
+
+  revalidateApp();
+  redirect("/jobs");
+}
+
+/**
+ * Move a job to another stage (board drag or the stage picker). Staff can choose any stage
+ * (Lost needs a reason); crew can move their assigned jobs, but not to Lost.
+ */
+export async function moveJobStage(jobId: string, stageId: string, lostReason = ""): Promise<ActionResult> {
+  const me = await requireMembership();
+  const parsed = moveStageSchema.safeParse({ stageId, lostReason });
+  if (!parsed.success) return { error: "Pick a stage." };
+
+  const companyId = me.membership.companyId;
+  const isStaff = isStaffRole(me.membership.role);
+  const supabase = await createClient();
+
+  const { data: stage } = await supabase
+    .from("job_stages")
+    .select("id, system_key")
+    .eq("company_id", companyId)
+    .eq("id", parsed.data.stageId)
+    .maybeSingle();
+  if (!stage) return { error: "That stage no longer exists." };
+
+  const toLost = stage.system_key === "lost";
+  if (toLost && !isStaff) return NOT_ALLOWED;
+  if (toLost && !parsed.data.lostReason) return { error: "Say why the job was lost." };
+
+  // Crew may only change stage_id (enforced in the database too).
+  const update = isStaff
+    ? { stage_id: stage.id, lost_reason: toLost ? parsed.data.lostReason : null }
+    : { stage_id: stage.id };
+
+  const { data, error } = await supabase
+    .from("jobs")
+    .update(update)
+    .eq("company_id", companyId)
+    .eq("id", jobId)
+    .select("id");
+  if (error || !data?.length) return { error: "Couldn't move the job. Please try again." };
+
+  revalidateApp();
+}
+
+export async function addNote(jobId: string, input: NoteInput): Promise<ActionResult> {
+  const me = await requireMembership();
+  const parsed = noteSchema.safeParse(input);
+  if (!parsed.success) return { error: "Write a note first." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("job_activity").insert({
+    company_id: me.membership.companyId,
+    job_id: jobId,
+    kind: "note",
+    body: parsed.data.body,
+    user_id: me.id,
+  });
+  if (error) return { error: "Couldn't add the note. Please try again." };
+
+  revalidateApp();
+}
+
+export async function assignUser(jobId: string, userId: string): Promise<ActionResult> {
+  const me = await requireMembership();
+  if (!isStaffRole(me.membership.role)) return NOT_ALLOWED;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("job_assignments")
+    .insert({ company_id: me.membership.companyId, job_id: jobId, user_id: userId });
+  // 23505 = already assigned; treat as success.
+  if (error && error.code !== "23505") return { error: "Couldn't assign. Please try again." };
+
+  revalidateApp();
+}
+
+export async function unassignUser(jobId: string, userId: string): Promise<ActionResult> {
+  const me = await requireMembership();
+  if (!isStaffRole(me.membership.role)) return NOT_ALLOWED;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("job_assignments")
+    .delete()
+    .eq("company_id", me.membership.companyId)
+    .eq("job_id", jobId)
+    .eq("user_id", userId);
+  if (error) return { error: "Couldn't remove. Please try again." };
+
+  revalidateApp();
+}

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 /** Search box that updates ?q= as you type (debounced), keeping the old results until new ones arrive. */
-export function ContactSearch({ initialQuery }: { initialQuery: string }) {
+export function ContactSearch({ initialQuery, basePath = "/contacts" }: { initialQuery: string; basePath?: string }) {
   const router = useRouter();
   const [value, setValue] = useState(initialQuery);
   const [pending, startTransition] = useTransition();
@@ -18,11 +18,11 @@ export function ContactSearch({ initialQuery }: { initialQuery: string }) {
     if (q === initialQuery.trim()) return;
     const timer = setTimeout(() => {
       startTransition(() => {
-        router.replace(q ? `/contacts?q=${encodeURIComponent(q)}` : "/contacts", { scroll: false });
+        router.replace(q ? `${basePath}?q=${encodeURIComponent(q)}` : basePath, { scroll: false });
       });
     }, 300);
     return () => clearTimeout(timer);
-  }, [value, initialQuery, router]);
+  }, [value, initialQuery, router, basePath]);
 
   return (
     <form role="search" onSubmit={(e) => e.preventDefault()} className="relative">
