@@ -5,7 +5,7 @@ One app a small-to-mid roofing company can run on day to day: lead → inspectio
 Integrate (don't rebuild) accounting via QuickBooks Online.
 
 ## Job pipeline stages (configurable per company; these are defaults)
-`lead` → `inspection_scheduled` → `estimate_sent` → `signed` → `scheduled` → `in_progress` → `complete` → `invoiced` → `paid`
+`lead` → `signed` → `scheduled` → `complete` → `invoiced` → `paid`
 Plus terminal state `lost` (with reason).
 
 ## Phase 1 — Foundation (weeks 1–4)

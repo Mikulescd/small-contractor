@@ -46,8 +46,8 @@ insert into job_assignments (job_id, user_id, company_id) values
   ('e0000000-0000-0000-0000-0000000000a1', 'a0000000-0000-0000-0000-00000000000c', (select id from ids where k='A'));
 
 -- ---------- Defaults ----------
-select is((select count(*)::int from job_stages where company_id = (select id from ids where k='A')), 10,
-  'new company gets 10 default stages');
+select is((select count(*)::int from job_stages where company_id = (select id from ids where k='A')), 7,
+  'new company gets 7 default stages');
 select is((select s.system_key from jobs j join job_stages s on s.id = j.stage_id
            where j.id = 'e0000000-0000-0000-0000-0000000000a1'), 'lead',
   'new job defaults to the lead stage');
@@ -85,9 +85,9 @@ select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000
 select is((select count(*)::int from jobs), 1, 'crew sees only assigned job');
 select is((select count(*)::int from contacts), 1, 'crew sees only the contact of assigned job');
 select is((select count(*)::int from properties), 1, 'crew sees only the property of assigned job');
-select is((select count(*)::int from job_stages), 10, 'crew can read stage list');
+select is((select count(*)::int from job_stages), 7, 'crew can read stage list');
 select lives_ok(
-  $$ update jobs set stage_id = (select id from job_stages where system_key = 'in_progress')
+  $$ update jobs set stage_id = (select id from job_stages where system_key = 'complete')
      where id = 'e0000000-0000-0000-0000-0000000000a1' $$,
   'crew can change stage of assigned job');
 select is((select count(*)::int from job_activity where kind = 'stage_change'
