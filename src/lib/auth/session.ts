@@ -3,10 +3,10 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import type { Database } from "@/lib/database.types";
+import type { UserRole } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 
-export type UserRole = Database["public"]["Enums"]["user_role"];
+export type { UserRole };
 
 export type CurrentUser = {
   id: string;

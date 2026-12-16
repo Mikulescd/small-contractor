@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -9,7 +10,20 @@ import { NAV_ITEMS, isActive } from "./nav-items";
 
 /** Phone tab bar. Hidden on desktop (md and up), where the sidebar takes over. */
 export function BottomNav() {
-  const pathname = usePathname();
+  // Reading the URL must happen inside Suspense (Cache Components). The fallback is the
+  // same nav with nothing highlighted, so it never flickers or shifts.
+  return (
+    <Suspense fallback={<BottomNavView pathname="" />}>
+      <BottomNavWithPath />
+    </Suspense>
+  );
+}
+
+function BottomNavWithPath() {
+  return <BottomNavView pathname={usePathname()} />;
+}
+
+function BottomNavView({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"

@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"contacts": {
                   Row: {
-                    "business_name": string | null,"company_id": string,"created_at": string,"created_by": string | null,"email": string | null,"first_name": string | null,"id": string,"kind": string,"last_name": string | null,"notes": string | null,"phone": string | null,"source": string | null,"updated_at": string
+                    "business_name": string | null,"company_id": string,"created_at": string,"created_by": string | null,"display_name": string | null,"email": string | null,"first_name": string | null,"id": string,"kind": string,"last_name": string | null,"notes": string | null,"phone": string | null,"search_text": string | null,"source": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_name"?: string | null,"company_id": string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"first_name"?: string | null,"id"?: string,"kind"?: string,"last_name"?: string | null,"notes"?: string | null,"phone"?: string | null,"source"?: string | null,"updated_at"?: string
+                    "business_name"?: string | null,"company_id": string,"created_at"?: string,"created_by"?: string | null,"display_name"?: never,"email"?: string | null,"first_name"?: string | null,"id"?: string,"kind"?: string,"last_name"?: string | null,"notes"?: string | null,"phone"?: string | null,"search_text"?: never,"source"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "business_name"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"first_name"?: string | null,"id"?: string,"kind"?: string,"last_name"?: string | null,"notes"?: string | null,"phone"?: string | null,"source"?: string | null,"updated_at"?: string
+                    "business_name"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"display_name"?: never,"email"?: string | null,"first_name"?: string | null,"id"?: string,"kind"?: string,"last_name"?: string | null,"notes"?: string | null,"phone"?: string | null,"search_text"?: never,"source"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {

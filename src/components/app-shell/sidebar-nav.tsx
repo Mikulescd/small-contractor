@@ -2,13 +2,27 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
 import { cn } from "@/lib/utils";
 
 import { NAV_ITEMS, isActive } from "./nav-items";
 
 export function SidebarNav() {
-  const pathname = usePathname();
+  // Reading the URL must happen inside Suspense (Cache Components). The fallback is the
+  // same nav with nothing highlighted, so it never flickers or shifts.
+  return (
+    <Suspense fallback={<SidebarNavView pathname="" />}>
+      <SidebarNavWithPath />
+    </Suspense>
+  );
+}
+
+function SidebarNavWithPath() {
+  return <SidebarNavView pathname={usePathname()} />;
+}
+
+function SidebarNavView({ pathname }: { pathname: string }) {
   return (
     <nav aria-label="Main" data-testid="sidebar-nav" className="px-2">
       <ul className="grid gap-1">

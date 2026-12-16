@@ -1,19 +1,25 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { useId, type ComponentProps } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 type FormFieldProps = ComponentProps<typeof Input> & {
+  /** Readable prefix for the element id; a unique suffix is always added. */
   id: string;
   label: string;
   error?: string;
 };
 
-/** Label + large input + inline error, wired for screen readers. Use with react-hook-form's register(). */
-export function FormField({ id, label, error, className, ...props }: FormFieldProps) {
+/**
+ * Label + large input + inline error, wired for screen readers. Use with react-hook-form's register().
+ * Ids are made unique per instance: Next.js keeps the previous page mounted (hidden) for instant
+ * back navigation, so two forms with a "street" field can be in the DOM at once.
+ */
+export function FormField({ id: idPrefix, label, error, className, ...props }: FormFieldProps) {
+  const id = `${idPrefix}-${useId()}`;
   const errorId = `${id}-error`;
   return (
     <div className="grid gap-2">

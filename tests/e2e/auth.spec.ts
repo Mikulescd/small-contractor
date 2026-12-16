@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { field } from "./helpers";
+
 function uniqueEmail() {
   return `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 }
@@ -27,8 +29,8 @@ test("signed-out visitors are sent to login, and / goes there too", async ({ pag
 
 test("form validation shows inline errors", async ({ page }) => {
   await page.goto("/signup");
-  await page.getByLabel("Email").fill("not-an-email");
-  await page.getByLabel("Password").fill("short");
+  await field(page, "Email").fill("not-an-email");
+  await field(page, "Password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Enter your name")).toBeVisible();
   await expect(page.getByText("Enter a valid email address")).toBeVisible();
@@ -41,19 +43,19 @@ test("sign up, create company, navigate, log out, log back in", async ({ page },
 
   // Sign up → onboarding
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill("Pat Roofer");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await field(page, "Your name").fill("Pat Roofer");
+  await field(page, "Email").fill(email);
+  await field(page, "Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
 
   // Name carries over from signup; app pages redirect here until a company exists.
-  await expect(page.getByLabel("Your name")).toHaveValue("Pat Roofer");
+  await expect(field(page, "Your name")).toHaveValue("Pat Roofer");
   await page.goto("/jobs");
   await expect(page).toHaveURL(/\/onboarding$/);
 
   // Create company → jobs
-  await page.getByLabel("Company name").fill("Summit Roofing");
+  await field(page, "Company name").fill("Summit Roofing");
   await page.getByRole("button", { name: "Create company" }).click();
   await expect(page).toHaveURL(/\/jobs$/);
   await expect(page.getByRole("heading", { name: "Jobs" })).toBeVisible();
@@ -84,11 +86,11 @@ test("sign up, create company, navigate, log out, log back in", async ({ page },
 
   // Wrong password, then right password → back to where they were going
   await page.goto("/login?next=%2Fcalendar");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("wrong-password");
+  await field(page, "Email").fill(email);
+  await field(page, "Password").fill("wrong-password");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Email or password is incorrect." })).toBeVisible();
-  await page.getByLabel("Password").fill(PASSWORD);
+  await field(page, "Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/calendar$/);
   await expect(page.getByRole("heading", { name: "Calendar" })).toBeVisible();
@@ -97,16 +99,16 @@ test("sign up, create company, navigate, log out, log back in", async ({ page },
 test("login ignores off-site redirect targets", async ({ page }) => {
   const email = uniqueEmail();
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill("Redirect Tester");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await field(page, "Your name").fill("Redirect Tester");
+  await field(page, "Email").fill(email);
+  await field(page, "Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.context().clearCookies();
 
   await page.goto("/login?next=%2F%2Fevil.example.com");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await field(page, "Email").fill(email);
+  await field(page, "Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
   // Falls back to /jobs, which sends a company-less user to onboarding — never off-site.
   await expect(page).toHaveURL(/localhost:\d+\/onboarding$/);

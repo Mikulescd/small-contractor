@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 import type { Database } from "@/lib/database.types";
@@ -14,6 +15,9 @@ import { getPublicEnv } from "@/lib/env";
 export async function createClient() {
   const env = getPublicEnv();
   const cookieStore = await cookies();
+  // Supabase auth checks token expiry with Date.now(). Under Cache Components that must be
+  // marked as request-time work, or Next.js logs a prerender error. No-op outside rendering.
+  await io();
 
   return createServerClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,
