@@ -11,7 +11,7 @@
 -- company_id, a policy open to anon, a view that skips RLS, a new SECURITY DEFINER function.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(36);
 
 -- =====================================================================
 -- Fixtures (as postgres, bypassing RLS): one row in every company-scoped table, for A and B
@@ -190,7 +190,7 @@ reset role;
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select is(pg_temp.probe('anon_read', 'select count(*) from public.%1$I'), '{}'::text[], 'anon reads nothing from any company-scoped table');
-select is((select count(*)::int from companies), 0, 'anon sees no companies');
+select throws_ok($$ select count(*) from companies $$, '42501', null, 'anon has no access to companies at all');
 reset role;
 
 -- =====================================================================
@@ -225,6 +225,24 @@ select is(
         'my_company_ids', 'seed_default_job_stages']::text[],
   'SECURITY DEFINER functions (they skip RLS) match the reviewed list — review any new one for tenant leaks, then add it here');
 select is((select array_agg(id) from storage.buckets where public), null, 'no storage bucket is public');
+-- Grants are explicit (0007): hosted projects don't add default grants the way the local stack does.
+select is(
+  (select array_agg(distinct table_name::text || ':' || privilege_type order by table_name::text || ':' || privilege_type)
+   from information_schema.role_table_grants where table_schema = 'public' and grantee = 'anon'),
+  null, 'anon has no privileges on any public table');
+select is(
+  (select array_agg(c.relname::text || ':' || p order by c.relname, p)
+   from pg_class c cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v')
+     and has_table_privilege('authenticated', c.oid, p) <> (p in ('SELECT', 'INSERT', 'UPDATE', 'DELETE'))),
+  null, 'authenticated has exactly select/insert/update/delete on every public table (no TRUNCATE, which skips RLS)');
+select is(
+  (select array_agg(p.proname::text order by p.proname) from pg_proc p
+   where p.pronamespace = 'public'::regnamespace
+     and p.proname in ('my_company_ids', 'has_role', 'is_staff', 'is_admin', 'is_assigned_to_job',
+                       'my_assigned_contact_ids', 'my_assigned_property_ids', 'create_company', 'job_file_object_access')
+     and not has_function_privilege('authenticated', p.oid, 'EXECUTE')),
+  null, 'authenticated can execute the RLS helpers its policies call');
 
 select * from finish();
 rollback;

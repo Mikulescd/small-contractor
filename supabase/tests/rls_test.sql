@@ -57,7 +57,7 @@ select is((select role::text from memberships where user_id = 'a0000000-0000-000
 -- ---------- Anonymous ----------
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select is((select count(*)::int from jobs), 0, 'anon sees no jobs');
+select throws_ok($$ select count(*) from jobs $$, '42501', null, 'anon has no access to jobs at all');
 select throws_ok($$ select public.create_company('Nope') $$, '42501', null, 'anon cannot call create_company');
 reset role;
 
