@@ -1,4 +1,4 @@
-# RoofCRM
+# ContractorCRM
 
 Multi-tenant CRM for roofing contractors. See `CLAUDE.md` (project rules) and `docs/SPEC.md` (MVP scope).
 

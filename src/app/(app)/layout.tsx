@@ -13,7 +13,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
-        <p className="px-5 py-5 text-lg font-semibold tracking-tight">RoofCRM</p>
+        <p className="px-5 py-5 text-lg font-semibold tracking-tight">ContractorCRM</p>
         <SidebarNav />
         <div className="mt-auto border-t p-3">
           <Suspense fallback={<div className="h-20" />}>

@@ -5,7 +5,7 @@ import { ContactForm } from "@/components/contacts/contact-form";
 import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 
-export const metadata = { title: "New contact · RoofCRM" };
+export const metadata = { title: "New contact · ContractorCRM" };
 
 export default async function NewContactPage() {
   const { membership } = await requireMembership();

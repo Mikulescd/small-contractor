@@ -1,6 +1,6 @@
 import { ComingSoon, PageHeader } from "@/components/app-shell/page-header";
 
-export const metadata = { title: "Calendar · RoofCRM" };
+export const metadata = { title: "Calendar · ContractorCRM" };
 
 export default function CalendarPage() {
   return (

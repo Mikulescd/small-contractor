@@ -11,7 +11,7 @@ import { getContact } from "@/lib/contacts/queries";
 import { listJobsForContact } from "@/lib/jobs/queries";
 import { formatCents } from "@/lib/money";
 
-export const metadata = { title: "Contact · RoofCRM" };
+export const metadata = { title: "Contact · ContractorCRM" };
 
 export default async function ContactPage({ params, searchParams }: PageProps<"/contacts/[id]">) {
   const [{ id }, { error }] = await Promise.all([params, searchParams]);

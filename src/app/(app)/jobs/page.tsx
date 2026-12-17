@@ -11,7 +11,7 @@ import { requireMembership } from "@/lib/auth/session";
 import { JOB_LIST_LIMIT, listJobs, listMembers, listStages, parseJobFilters } from "@/lib/jobs/queries";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Jobs · RoofCRM" };
+export const metadata = { title: "Jobs · ContractorCRM" };
 
 export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   const sp = await searchParams;

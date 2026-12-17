@@ -2,7 +2,7 @@ import { SignOutButton } from "@/components/app-shell/sign-out-button";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { requireMembership } from "@/lib/auth/session";
 
-export const metadata = { title: "More · RoofCRM" };
+export const metadata = { title: "More · ContractorCRM" };
 
 const ROLE_LABELS = { owner: "Owner", admin: "Admin", sales: "Sales", office: "Office", crew: "Crew" } as const;
 

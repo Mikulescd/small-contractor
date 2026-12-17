@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RoofCRM",
+  title: "ContractorCRM",
   description: "Leads, estimates, jobs and crews for roofing contractors.",
 };
 

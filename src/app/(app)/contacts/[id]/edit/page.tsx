@@ -9,7 +9,7 @@ import { getContact } from "@/lib/contacts/queries";
 
 import { deleteContact } from "../../actions";
 
-export const metadata = { title: "Edit contact · RoofCRM" };
+export const metadata = { title: "Edit contact · ContractorCRM" };
 
 export default async function EditContactPage({ params }: PageProps<"/contacts/[id]/edit">) {
   const { id } = await params;

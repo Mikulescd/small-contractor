@@ -6,7 +6,7 @@ import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { getContact } from "@/lib/contacts/queries";
 
-export const metadata = { title: "Add address · RoofCRM" };
+export const metadata = { title: "Add address · ContractorCRM" };
 
 export default async function NewPropertyPage({ params }: PageProps<"/contacts/[id]/properties/new">) {
   const { id } = await params;

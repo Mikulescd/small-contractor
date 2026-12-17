@@ -12,7 +12,7 @@ import { centsToInput } from "@/lib/money";
 
 import { deleteJob } from "../../actions";
 
-export const metadata = { title: "Edit job · RoofCRM" };
+export const metadata = { title: "Edit job · ContractorCRM" };
 
 export default async function EditJobPage({ params }: PageProps<"/jobs/[id]/edit">) {
   const { id } = await params;

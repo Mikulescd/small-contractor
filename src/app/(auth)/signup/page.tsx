@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { SignupForm } from "./signup-form";
 
-export const metadata = { title: "Create account · RoofCRM" };
+export const metadata = { title: "Create account · ContractorCRM" };
 
 export default function SignupPage() {
   return (

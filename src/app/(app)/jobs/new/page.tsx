@@ -13,7 +13,7 @@ import { getContact, listContacts } from "@/lib/contacts/queries";
 import { listMembers } from "@/lib/jobs/queries";
 import { EMPTY_JOB } from "@/lib/validation/job";
 
-export const metadata = { title: "New job · RoofCRM" };
+export const metadata = { title: "New job · ContractorCRM" };
 
 export default async function NewJobPage({ searchParams }: PageProps<"/jobs/new">) {
   const sp = await searchParams;

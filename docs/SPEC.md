@@ -1,4 +1,4 @@
-# RoofCRM — MVP Spec
+# ContractorCRM — MVP Spec
 
 ## Goal
 One app a small-to-mid roofing company can run on day to day: lead → inspection → estimate → signed → scheduled → complete → invoiced → paid.

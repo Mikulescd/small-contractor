@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { LoginForm } from "./login-form";
 
-export const metadata = { title: "Log in · RoofCRM" };
+export const metadata = { title: "Log in · ContractorCRM" };
 
 export default function LoginPage() {
   return (
@@ -14,7 +14,7 @@ export default function LoginPage() {
         <LoginForm />
       </Suspense>
       <p className="text-center text-sm text-muted-foreground">
-        New to RoofCRM?{" "}
+        New to ContractorCRM?{" "}
         <Link href="/signup" className="font-medium text-foreground underline underline-offset-4">
           Create an account
         </Link>

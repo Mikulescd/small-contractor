@@ -1,4 +1,4 @@
-# RoofCRM — Project Instructions for Claude Code
+# ContractorCRM — Project Instructions for Claude Code
 
 Multi-tenant SaaS CRM for roofing contractors (later: other trades).
 First customer / design partner: one roofing company currently using ~20 separate apps.

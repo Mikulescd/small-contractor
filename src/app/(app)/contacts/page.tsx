@@ -9,7 +9,7 @@ import { requireMembership } from "@/lib/auth/session";
 import { formatPhone } from "@/lib/contacts/format";
 import { CONTACT_LIST_LIMIT, listContacts } from "@/lib/contacts/queries";
 
-export const metadata = { title: "Contacts · RoofCRM" };
+export const metadata = { title: "Contacts · ContractorCRM" };
 
 export default async function ContactsPage({ searchParams }: PageProps<"/contacts">) {
   const { q } = await searchParams;

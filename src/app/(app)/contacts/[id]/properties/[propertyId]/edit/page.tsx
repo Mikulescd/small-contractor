@@ -9,7 +9,7 @@ import { getProperty } from "@/lib/contacts/queries";
 
 import { deleteProperty } from "../../../../actions";
 
-export const metadata = { title: "Edit address · RoofCRM" };
+export const metadata = { title: "Edit address · ContractorCRM" };
 
 export default async function EditPropertyPage({ params }: PageProps<"/contacts/[id]/properties/[propertyId]/edit">) {
   const { id, propertyId } = await params;

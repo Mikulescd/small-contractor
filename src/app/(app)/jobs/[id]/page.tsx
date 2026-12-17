@@ -17,7 +17,7 @@ import { listJobFiles } from "@/lib/jobs/files";
 import { getJob, listMembers, listStages } from "@/lib/jobs/queries";
 import { formatCents } from "@/lib/money";
 
-export const metadata = { title: "Job · RoofCRM" };
+export const metadata = { title: "Job · ContractorCRM" };
 
 export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
