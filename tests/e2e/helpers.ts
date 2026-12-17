@@ -13,6 +13,7 @@ export async function signUpWithCompany(page: Page, companyName = "Summit Roofin
   await field(page, "Your name").fill("Pat Roofer");
   await field(page, "Email").fill(email);
   await field(page, "Password").fill(PASSWORD);
+  await field(page, "Confirm password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await field(page, "Company name").fill(companyName);

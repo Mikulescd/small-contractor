@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { FormField, FormMessage } from "@/components/form-field";
+import { PasswordField } from "@/components/password-field";
 import { Button } from "@/components/ui/button";
 import { PASSWORD_MIN_LENGTH, signupSchema, type SignupInput } from "@/lib/validation/auth";
 
@@ -14,7 +15,7 @@ export function SignupForm() {
   const [result, setResult] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const form = useForm<SignupInput>({
     resolver: zodResolver(signupSchema),
-    defaultValues: { fullName: "", email: "", password: "" },
+    defaultValues: { fullName: "", email: "", password: "", confirmPassword: "" },
   });
   const { errors, isSubmitting } = form.formState;
 
@@ -47,14 +48,25 @@ export function SignupForm() {
         error={errors.email?.message}
         {...form.register("email")}
       />
-      <FormField
+      <PasswordField
         id="password"
         label="Password"
-        type="password"
         autoComplete="new-password"
         placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
         error={errors.password?.message}
-        {...form.register("password")}
+        {...form.register("password", {
+          // Re-check the match when the first password changes after the second was typed.
+          onChange: () => {
+            if (form.getValues("confirmPassword")) void form.trigger("confirmPassword");
+          },
+        })}
+      />
+      <PasswordField
+        id="confirmPassword"
+        label="Confirm password"
+        autoComplete="new-password"
+        error={errors.confirmPassword?.message}
+        {...form.register("confirmPassword")}
       />
       {result?.tone === "error" ? <FormMessage tone="error">{result.text}</FormMessage> : null}
       <Button type="submit" size="touch" disabled={isSubmitting}>

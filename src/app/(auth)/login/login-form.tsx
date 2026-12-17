@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { FormField, FormMessage } from "@/components/form-field";
+import { PasswordField } from "@/components/password-field";
 import { Button } from "@/components/ui/button";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 
@@ -43,10 +44,9 @@ export function LoginForm() {
         error={errors.email?.message}
         {...form.register("email")}
       />
-      <FormField
+      <PasswordField
         id="password"
         label="Password"
-        type="password"
         autoComplete="current-password"
         error={errors.password?.message}
         {...form.register("password")}

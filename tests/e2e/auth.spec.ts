@@ -37,6 +37,36 @@ test("form validation shows inline errors", async ({ page }) => {
   await expect(page.getByText("Use at least 8 characters")).toBeVisible();
 });
 
+test("passwords can be shown and hidden; signup needs matching passwords", async ({ page }) => {
+  await page.goto("/signup");
+  const password = field(page, "Password");
+  const confirm = field(page, "Confirm password");
+  await password.fill("first-password");
+  await confirm.fill("other-password");
+  await expect(password).toHaveAttribute("type", "password");
+
+  const show = page.getByRole("button", { name: "Show password", exact: true }).filter({ visible: true });
+  await show.click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("first-password");
+  await expect(confirm).toHaveAttribute("type", "password"); // each field toggles on its own
+  await page.getByRole("button", { name: "Hide password", exact: true }).filter({ visible: true }).click();
+  await expect(password).toHaveAttribute("type", "password");
+
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Passwords don't match")).toBeVisible();
+  await confirm.fill("first-password");
+  await expect(page.getByText("Passwords don't match")).toBeHidden();
+
+  await page.goto("/login");
+  const loginPassword = field(page, "Password");
+  await loginPassword.fill("secret-value");
+  await page.getByRole("button", { name: "Show password", exact: true }).filter({ visible: true }).click();
+  await expect(loginPassword).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password", exact: true }).filter({ visible: true }).click();
+  await expect(loginPassword).toHaveAttribute("type", "password");
+});
+
 test("sign up, create company, navigate, log out, log back in", async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name === "mobile";
   const email = uniqueEmail();
@@ -46,6 +76,7 @@ test("sign up, create company, navigate, log out, log back in", async ({ page },
   await field(page, "Your name").fill("Pat Roofer");
   await field(page, "Email").fill(email);
   await field(page, "Password").fill(PASSWORD);
+  await field(page, "Confirm password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
 
@@ -102,6 +133,7 @@ test("login ignores off-site redirect targets", async ({ page }) => {
   await field(page, "Your name").fill("Redirect Tester");
   await field(page, "Email").fill(email);
   await field(page, "Password").fill(PASSWORD);
+  await field(page, "Confirm password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.context().clearCookies();
