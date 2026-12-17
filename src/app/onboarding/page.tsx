@@ -28,8 +28,6 @@ async function Onboarding() {
   // Invites waiting for this email (e.g. they signed up from an invite link and confirmed by email).
   const supabase = await createClient();
   const { data: invites } = await supabase.rpc("my_invitations");
-  const form = <OnboardingForm defaultFullName={user.fullName ?? ""} />;
-
   if (!invites?.length) {
     return (
       <div className="grid gap-6">
@@ -37,38 +35,34 @@ async function Onboarding() {
           <h1 className="text-xl font-semibold">Set up your company</h1>
           <p className="text-sm text-muted-foreground">You can invite your team after this.</p>
         </div>
-        {form}
+        <OnboardingForm defaultFullName={user.fullName ?? ""} />
       </div>
     );
   }
 
+  // Invited people join that team; they can't start their own company (the database enforces it too).
   return (
-    <div className="grid gap-8">
-      <section className="grid gap-4" aria-labelledby="invites-heading">
+    <section className="grid gap-4" aria-labelledby="invites-heading">
+      <div className="grid gap-1">
         <h1 id="invites-heading" className="text-xl font-semibold">
           You&apos;ve been invited
         </h1>
-        <ul className="grid gap-3">
-          {invites.map((invite) => (
-            <li key={invite.id} className="grid gap-3 rounded-xl border p-4">
-              <p>
-                <span className="font-medium">{invite.company_name}</span>
-                <span className="text-muted-foreground"> · {ROLE_LABELS[invite.role]}</span>
-              </p>
-              <AcceptInviteButton invitationId={invite.id} companyName={invite.company_name} />
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="grid gap-4" aria-labelledby="own-company-heading">
-        <div className="grid gap-1">
-          <h2 id="own-company-heading" className="text-lg font-semibold">
-            Or start your own company
-          </h2>
-          <p className="text-sm text-muted-foreground">Only if you&apos;re not joining the team above.</p>
-        </div>
-        {form}
-      </section>
-    </div>
+        <p className="text-sm text-muted-foreground">Join your team to get started.</p>
+      </div>
+      <ul className="grid gap-3">
+        {invites.map((invite) => (
+          <li key={invite.id} className="grid gap-3 rounded-xl border p-4">
+            <p>
+              <span className="font-medium">{invite.company_name}</span>
+              <span className="text-muted-foreground"> · {ROLE_LABELS[invite.role]}</span>
+            </p>
+            <AcceptInviteButton invitationId={invite.id} companyName={invite.company_name} />
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted-foreground">
+        Meant to start your own company? Ask the person who invited you to cancel the invite.
+      </p>
+    </section>
   );
 }

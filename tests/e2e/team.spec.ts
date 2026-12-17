@@ -59,6 +59,9 @@ test("invite by link: a new person signs up and joins; the owner changes their r
   await expect(field(p2, "Email")).toHaveValue(email);
   await signUp(p2, "Ivy Invitee");
   await expect(p2.getByRole("heading", { name: "You've been invited" })).toBeVisible();
+  // Invited people can only join; no option to start their own company.
+  await expect(field(p2, "Company name")).toHaveCount(0);
+  await expect(p2.getByRole("button", { name: "Create company" })).toHaveCount(0);
   await p2.getByRole("button", { name: "Join Invite Roofing" }).click();
   await expect(p2).toHaveURL(/\/jobs$/);
   await expect(main(p2).getByRole("link", { name: "New job" })).toHaveCount(0); // crew

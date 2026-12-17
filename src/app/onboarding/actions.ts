@@ -19,6 +19,9 @@ export async function createCompany(input: OnboardingInput): Promise<{ error: st
     p_name: parsed.data.companyName,
     p_full_name: parsed.data.fullName,
   });
+  if (error?.code === "IV428") {
+    return { error: "You've been invited to a team. Reload this page to join it." };
+  }
   if (error) return { error: "Couldn't create your company. Please try again." };
 
   redirect("/jobs");

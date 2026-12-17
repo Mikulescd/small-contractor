@@ -1,7 +1,7 @@
 -- Team invitations (0008). Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(38);
 
 -- ---------- Fixtures (as postgres) ----------
 -- Company A: owner, admin, sales. Company B: owner. Plus people who aren't in a company yet.
@@ -111,6 +111,8 @@ select results_eq($$ select company_name, role::text from public.my_invitations(
 select throws_ok($$ select public.accept_invitation(pg_temp.inv('new-owner@test.local')) $$, 'IV403', null,
   'cannot accept an invitation for a different email');
 select throws_ok($$ select public.accept_invitation(gen_random_uuid()) $$, 'IV404', null, 'unknown invitation');
+select throws_ok($$ select public.create_company('My Own Co', 'Casey') $$, 'IV428', null,
+  'someone with an open invitation cannot start their own company');
 select is(public.accept_invitation(pg_temp.inv('new.crew@test.local')), '10000000-0000-4000-a000-00000000000a'::uuid,
   'accepting returns the company');
 select results_eq($$ select role::text, email, full_name from memberships where user_id = '13000000-0000-4000-a000-000000000001' $$,
@@ -125,6 +127,7 @@ select throws_ok($$ select public.accept_invitation(pg_temp.inv('unconfirmed@tes
 
 select pg_temp.as_user('13000000-0000-4000-a000-000000000004'); -- late
 select throws_ok($$ select public.accept_invitation(pg_temp.inv('late@test.local')) $$, 'IV410', null, 'expired invitations cannot be accepted');
+select lives_ok($$ select public.create_company('Late Co', 'Late') $$, 'an expired invitation no longer stops them starting a company');
 
 select pg_temp.as_user('12000000-0000-4000-a000-000000000001'); -- owner B, already in a company
 select throws_ok($$ select public.accept_invitation(pg_temp.inv('inv-owner-b@test.local')) $$, 'IV409', null,
