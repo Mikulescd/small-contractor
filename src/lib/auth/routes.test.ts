@@ -24,6 +24,7 @@ describe("authRedirectFor", () => {
     expect(authRedirectFor("/login", "", false)).toBeNull();
     expect(authRedirectFor("/signup", "", false)).toBeNull();
     expect(authRedirectFor("/auth/confirm", "?code=x", false)).toBeNull();
+    expect(authRedirectFor("/invite/abc123", "", false)).toBeNull();
   });
   it("sends signed-in users away from login/signup", () => {
     expect(authRedirectFor("/login", "", true)).toBe("/jobs");

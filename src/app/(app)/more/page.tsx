@@ -1,10 +1,12 @@
+import { ChevronRightIcon, UsersIcon } from "lucide-react";
+
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { ButtonLink } from "@/components/button-link";
+import { ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 
 export const metadata = { title: "More · ContractorCRM" };
-
-const ROLE_LABELS = { owner: "Owner", admin: "Admin", sales: "Sales", office: "Office", crew: "Crew" } as const;
 
 export default async function MorePage() {
   const { membership, fullName, email } = await requireMembership();
@@ -28,6 +30,13 @@ export default async function MorePage() {
             <dd className="font-medium">{ROLE_LABELS[membership.role]}</dd>
           </div>
         </dl>
+        <ButtonLink href="/team" variant="outline" size="touch" className="justify-between">
+          <span className="inline-flex items-center gap-2">
+            <UsersIcon aria-hidden />
+            Team
+          </span>
+          <ChevronRightIcon aria-hidden />
+        </ButtonLink>
         <SignOutButton size="touch" />
       </div>
     </>

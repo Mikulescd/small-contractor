@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+
+import { changeRoleSchema, inviteSchema } from "./team";
+
+describe("inviteSchema", () => {
+  it("normalizes the email (the database stores it lowercase)", () => {
+    expect(inviteSchema.parse({ email: "  Pat.Crew@Example.COM ", role: "crew" })).toEqual({
+      email: "pat.crew@example.com",
+      role: "crew",
+    });
+  });
+  it("rejects a bad email and an unknown role", () => {
+    const r = inviteSchema.safeParse({ email: "nope", role: "boss" });
+    expect(r.error?.issues.map((i) => i.path[0])).toEqual(["email", "role"]);
+  });
+});
+
+describe("changeRoleSchema", () => {
+  it("needs a membership id", () => {
+    expect(changeRoleSchema.safeParse({ membershipId: "x", role: "sales" }).success).toBe(false);
+  });
+});

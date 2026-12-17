@@ -39,6 +39,16 @@ claims, crew assignments and timelines. Log in with any of these; the password i
 Log in as both companies (e.g. in a normal and a private window) to see they never share data.
 Crew logins show only their assigned jobs.
 
+## Team invites
+
+Owners and admins invite people from **More → Team**. There's no email sending yet: the app shows a link to copy or share (text it to crew). The link:
+
+- works for 7 days, and only for the invited email (they sign up or log in with it; the database checks the email matches and is confirmed);
+- shows up again on the company setup page after signing up, so the sign-up confirmation email still leads them to it;
+- is refused if that email is already in another company (no company switcher yet).
+
+"New link" replaces an invite's link (the old one stops working). Only the link's SHA-256 hash is stored. Only owners can invite or make owners; a company always keeps one owner.
+
 ## Tenant isolation tests
 
 `supabase/tests/tenant_isolation_test.sql` probes **every** table with a `company_id` column, so new

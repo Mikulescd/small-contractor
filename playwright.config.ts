@@ -8,6 +8,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
+  // This dev machine is slow (6 GB RAM, Docker): a freshly started server loads each page's code
+  // on its first visit, which can take more than the default 5s for the first sign-up of a run.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "on-first-retry",

@@ -1,0 +1,149 @@
+"use server";
+
+import { headers } from "next/headers";
+import { z } from "zod";
+
+import { assignableRoles, canManageMember, isAdminRole } from "@/lib/auth/roles";
+import { requireMembership } from "@/lib/auth/session";
+import { revalidateApp } from "@/lib/revalidate";
+import { createClient } from "@/lib/supabase/server";
+import { inviteErrorMessage } from "@/lib/team/errors";
+import { inviteUrl, newInviteToken } from "@/lib/team/tokens";
+import { changeRoleSchema, inviteSchema, type ChangeRoleInput, type InviteInput } from "@/lib/validation/team";
+
+export type TeamActionResult = { error: string } | undefined;
+export type InviteLinkResult = { error: string } | { link: string; email: string };
+
+const NOT_ALLOWED = { error: "You don't have permission to do that." };
+const INVITE_DAYS = 7;
+
+async function requireTeamAdmin() {
+  const me = await requireMembership();
+  return isAdminRole(me.membership.role) ? me : null;
+}
+
+async function requestOrigin(): Promise<string> {
+  const h = await headers();
+  const origin = h.get("origin");
+  if (origin) return origin;
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  return `${h.get("x-forwarded-proto") ?? "https"}://${host}`;
+}
+
+function newExpiry() {
+  return new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+}
+
+/** Creates an invite (or refreshes the open one for that email) and returns the link to share. */
+export async function createInvite(input: InviteInput): Promise<InviteLinkResult> {
+  const me = await requireTeamAdmin();
+  if (!me) return NOT_ALLOWED;
+  const parsed = inviteSchema.safeParse(input);
+  if (!parsed.success) return { error: "Check the highlighted fields." };
+  if (!assignableRoles(me.membership.role).includes(parsed.data.role)) return NOT_ALLOWED;
+
+  const { token, hash } = newInviteToken();
+  const supabase = await createClient();
+  const { error } = await supabase.from("invitations").upsert(
+    {
+      company_id: me.membership.companyId,
+      email: parsed.data.email,
+      role: parsed.data.role,
+      token_hash: hash,
+      expires_at: newExpiry(),
+    },
+    { onConflict: "company_id,email" },
+  );
+  if (error) return { error: inviteErrorMessage(error) };
+
+  revalidateApp();
+  return { link: inviteUrl(await requestOrigin(), token), email: parsed.data.email };
+}
+
+/** Replaces an invite's link (the old one stops working) and gives it 7 more days. */
+export async function newInviteLink(invitationId: string): Promise<InviteLinkResult> {
+  const me = await requireTeamAdmin();
+  if (!me) return NOT_ALLOWED;
+  if (!z.uuid().safeParse(invitationId).success) return NOT_ALLOWED;
+
+  const { token, hash } = newInviteToken();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("invitations")
+    .update({ token_hash: hash, expires_at: newExpiry() })
+    .eq("company_id", me.membership.companyId)
+    .eq("id", invitationId)
+    .select("email")
+    .maybeSingle();
+  if (error) return { error: inviteErrorMessage(error) };
+  if (!data) return { error: "That invite no longer exists." };
+
+  revalidateApp();
+  return { link: inviteUrl(await requestOrigin(), token), email: data.email };
+}
+
+export async function cancelInvite(invitationId: string): Promise<TeamActionResult> {
+  const me = await requireTeamAdmin();
+  if (!me) return NOT_ALLOWED;
+  if (!z.uuid().safeParse(invitationId).success) return NOT_ALLOWED;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("invitations")
+    .delete()
+    .eq("company_id", me.membership.companyId)
+    .eq("id", invitationId);
+  if (error) return { error: inviteErrorMessage(error) };
+  revalidateApp();
+}
+
+/** Loads a member of my company and checks I'm allowed to manage them. */
+async function managedMember(membershipId: string) {
+  const me = await requireTeamAdmin();
+  if (!me) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("memberships")
+    .select("id, user_id, role")
+    .eq("company_id", me.membership.companyId)
+    .eq("id", membershipId)
+    .maybeSingle();
+  if (!data || !canManageMember(me.membership.role, data.role, data.user_id === me.id)) return null;
+  return { me, member: data, supabase };
+}
+
+function memberErrorMessage(error: { code?: string; message?: string }) {
+  if (error.message?.includes("at least one owner")) return "A company must keep at least one owner.";
+  if (error.message?.includes("owner role")) return "Only owners can give or take away the owner role.";
+  return "Couldn't save. Please try again.";
+}
+
+export async function changeMemberRole(input: ChangeRoleInput): Promise<TeamActionResult> {
+  const parsed = changeRoleSchema.safeParse(input);
+  if (!parsed.success) return NOT_ALLOWED;
+  const ctx = await managedMember(parsed.data.membershipId);
+  if (!ctx || !assignableRoles(ctx.me.membership.role).includes(parsed.data.role)) return NOT_ALLOWED;
+
+  const { error } = await ctx.supabase
+    .from("memberships")
+    .update({ role: parsed.data.role })
+    .eq("company_id", ctx.me.membership.companyId)
+    .eq("id", ctx.member.id);
+  if (error) return { error: memberErrorMessage(error) };
+  revalidateApp();
+}
+
+/** Takes away their access. Their notes, photos and jobs stay; jobs they were assigned lose them. */
+export async function removeMember(membershipId: string): Promise<TeamActionResult> {
+  if (!z.uuid().safeParse(membershipId).success) return NOT_ALLOWED;
+  const ctx = await managedMember(membershipId);
+  if (!ctx) return NOT_ALLOWED;
+
+  const { error } = await ctx.supabase
+    .from("memberships")
+    .delete()
+    .eq("company_id", ctx.me.membership.companyId)
+    .eq("id", ctx.member.id);
+  if (error) return { error: memberErrorMessage(error) };
+  revalidateApp();
+}

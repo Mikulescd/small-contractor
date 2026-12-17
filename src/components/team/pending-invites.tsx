@@ -1,0 +1,75 @@
+"use client";
+
+import { useState, useTransition } from "react";
+
+import { cancelInvite, newInviteLink } from "@/app/(app)/team/actions";
+import { FormMessage } from "@/components/form-field";
+import { LocalTime } from "@/components/local-time";
+import { Button } from "@/components/ui/button";
+import { ROLE_LABELS } from "@/lib/auth/roles";
+import type { PendingInvite } from "@/lib/team/queries";
+
+import { InviteLinkBox } from "./invite-link-box";
+
+export function PendingInvites({ invites }: { invites: PendingInvite[] }) {
+  if (invites.length === 0) return <p className="text-sm text-muted-foreground">No open invites.</p>;
+  return (
+    <ul className="grid gap-3" aria-label="Open invites">
+      {invites.map((invite) => (
+        <InviteRow key={invite.id} invite={invite} />
+      ))}
+    </ul>
+  );
+}
+
+function InviteRow({ invite }: { invite: PendingInvite }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [link, setLink] = useState<string | null>(null);
+
+  function renew() {
+    setError(null);
+    startTransition(async () => {
+      const result = await newInviteLink(invite.id);
+      if ("error" in result) setError(result.error);
+      else setLink(result.link);
+    });
+  }
+
+  function cancel() {
+    if (!window.confirm(`Cancel the invite for ${invite.email}? Their link will stop working.`)) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await cancelInvite(invite.id);
+      if (result?.error) setError(result.error);
+    });
+  }
+
+  return (
+    <li className="grid gap-3 rounded-xl border p-4">
+      <div className="min-w-0">
+        <p className="font-medium break-all">{invite.email}</p>
+        <p className="text-sm text-muted-foreground">
+          {ROLE_LABELS[invite.role]} ·{" "}
+          {invite.expired ? (
+            <span className="text-destructive">Expired</span>
+          ) : (
+            <>
+              Expires <LocalTime iso={invite.expiresAt} format="date" />
+            </>
+          )}
+        </p>
+      </div>
+      {link ? <InviteLinkBox link={link} email={invite.email} /> : null}
+      {error ? <FormMessage tone="error">{error}</FormMessage> : null}
+      <div className="grid grid-cols-2 gap-2">
+        <Button type="button" variant="outline" size="touch" onClick={renew} disabled={pending}>
+          New link
+        </Button>
+        <Button type="button" variant="outline" size="touch" onClick={cancel} disabled={pending}>
+          Cancel invite
+        </Button>
+      </div>
+    </li>
+  );
+}

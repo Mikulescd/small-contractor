@@ -57,6 +57,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"invitations": {
+                  Row: {
+                    "company_id": string,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"role": Database["public"]['Enums']["user_role"],"token_hash": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"role": Database["public"]['Enums']["user_role"],"token_hash": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"token_hash"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invitations_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"job_activity": {
                   Row: {
                     "body": string | null,"company_id": string,"created_at": string,"data": Json | null,"id": string,"job_id": string,"kind": string,"user_id": string | null
@@ -207,14 +227,14 @@ isOneToOne: false
                   ]
                 },"memberships": {
                   Row: {
-                    "company_id": string,"created_at": string,"full_name": string | null,"id": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string,"user_id": string
+                    "company_id": string,"created_at": string,"email": string | null,"full_name": string | null,"id": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"full_name"?: string | null,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"user_id": string
+                    "company_id": string,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"full_name"?: string | null,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"user_id"?: string
+                    "company_id"?: string,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -257,8 +277,16 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_company":
+            "accept_invitation":
+{ Args: { "p_invitation_id": string }; Returns: string
+                           },
+"create_company":
 { Args: { "p_full_name"?: string,"p_name": string }; Returns: string
+                           },
+"get_invitation":
+{ Args: { "p_token": string }; Returns: {
+              "company_name": string,"email": string,"expired": boolean,"id": string,"role": Database["public"]['Enums']["user_role"]
+            }[]
                            },
 "has_role":
 { Args: { "p_company_id": string,"p_roles": (Database["public"]['Enums']["user_role"])[] }; Returns: boolean
@@ -283,6 +311,11 @@ isOneToOne: false
                            },
 "my_company_ids":
 { Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"my_invitations":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "company_name": string,"expires_at": string,"id": string,"role": Database["public"]['Enums']["user_role"]
+            }[]
                            },
 "seed_default_job_stages":
 { Args: { "p_company_id": string }; Returns: undefined

@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -13,9 +14,11 @@ import { signUp } from "../actions";
 
 export function SignupForm() {
   const [result, setResult] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  // Invite links send people here with ?email= filled in.
+  const invitedEmail = useSearchParams().get("email") ?? "";
   const form = useForm<SignupInput>({
     resolver: zodResolver(signupSchema),
-    defaultValues: { fullName: "", email: "", password: "", confirmPassword: "" },
+    defaultValues: { fullName: "", email: invitedEmail, password: "", confirmPassword: "" },
   });
   const { errors, isSubmitting } = form.formState;
 

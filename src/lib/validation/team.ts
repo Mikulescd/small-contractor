@@ -1,0 +1,18 @@
+import { z } from "zod";
+
+import { ROLES } from "@/lib/auth/roles";
+import type { UserRole } from "@/lib/auth/types";
+
+const role = z.enum(ROLES as [UserRole, ...UserRole[]], { error: "Pick a role" });
+
+export const inviteSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address").max(254, "Email is too long")),
+  role,
+});
+export type InviteInput = z.infer<typeof inviteSchema>;
+
+export const changeRoleSchema = z.object({
+  membershipId: z.uuid(),
+  role,
+});
+export type ChangeRoleInput = z.infer<typeof changeRoleSchema>;

@@ -51,6 +51,9 @@ insert into job_files (company_id, job_id, storage_path, kind, uploaded_by) valu
    'f0000000-0000-4000-a000-00000000000a/fe000000-0000-4000-a000-00000000000a/a.jpg', 'photo', 'fa000000-0000-4000-a000-000000000001'),
   ('f0000000-0000-4000-a000-00000000000b', 'fe000000-0000-4000-a000-00000000000b',
    'f0000000-0000-4000-a000-00000000000b/fe000000-0000-4000-a000-00000000000b/b.jpg', 'photo', 'fb000000-0000-4000-a000-000000000001');
+insert into invitations (company_id, email, role, token_hash) values
+  ('f0000000-0000-4000-a000-00000000000a', 'invitee-a@test.local', 'crew', encode(sha256('iso-a'::bytea), 'hex')),
+  ('f0000000-0000-4000-a000-00000000000b', 'invitee-b@test.local', 'crew', encode(sha256('iso-b'::bytea), 'hex'));
 
 -- =====================================================================
 -- Probe machinery
@@ -220,9 +223,9 @@ select is(
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.prosecdef),
-  array['companies_after_insert', 'create_company', 'has_role', 'is_admin', 'is_assigned_to_job', 'is_staff',
-        'job_file_object_access', 'jobs_log_stage_change', 'my_assigned_contact_ids', 'my_assigned_property_ids',
-        'my_company_ids', 'seed_default_job_stages']::text[],
+  array['accept_invitation', 'companies_after_insert', 'create_company', 'get_invitation', 'has_role', 'is_admin',
+        'is_assigned_to_job', 'is_staff', 'job_file_object_access', 'jobs_log_stage_change', 'my_assigned_contact_ids',
+        'my_assigned_property_ids', 'my_company_ids', 'my_invitations', 'seed_default_job_stages']::text[],
   'SECURITY DEFINER functions (they skip RLS) match the reviewed list — review any new one for tenant leaks, then add it here');
 select is((select array_agg(id) from storage.buckets where public), null, 'no storage bucket is public');
 -- Grants are explicit (0007): hosted projects don't add default grants the way the local stack does.

@@ -1,0 +1,78 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { UserPlusIcon } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+
+import { createInvite } from "@/app/(app)/team/actions";
+import { FormField, FormMessage } from "@/components/form-field";
+import { SelectField } from "@/components/select-field";
+import { Button } from "@/components/ui/button";
+import { ROLE_HINTS, ROLE_LABELS } from "@/lib/auth/roles";
+import type { UserRole } from "@/lib/auth/types";
+import { inviteSchema, type InviteInput } from "@/lib/validation/team";
+
+import { InviteLinkBox } from "./invite-link-box";
+
+export function InviteForm({ roles }: { roles: UserRole[] }) {
+  const [formError, setFormError] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ link: string; email: string } | null>(null);
+  const form = useForm<InviteInput>({
+    resolver: zodResolver(inviteSchema),
+    defaultValues: { email: "", role: "crew" },
+  });
+  const { errors, isSubmitting } = form.formState;
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    setFormError(null);
+    const result = await createInvite(values);
+    if ("error" in result) setFormError(result.error);
+    else setCreated(result);
+  });
+
+  if (created) {
+    return (
+      <div className="grid gap-3">
+        <InviteLinkBox link={created.link} email={created.email} />
+        <Button
+          type="button"
+          variant="outline"
+          size="touch"
+          onClick={() => {
+            setCreated(null);
+            form.reset({ email: "", role: form.getValues("role") });
+          }}
+        >
+          Invite someone else
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+      <FormField
+        id="inviteEmail"
+        label="Their email"
+        type="email"
+        autoComplete="off"
+        inputMode="email"
+        error={errors.email?.message}
+        {...form.register("email")}
+      />
+      <SelectField id="inviteRole" label="Role" error={errors.role?.message} {...form.register("role")}>
+        {roles.map((r) => (
+          <option key={r} value={r}>
+            {ROLE_LABELS[r]} — {ROLE_HINTS[r]}
+          </option>
+        ))}
+      </SelectField>
+      {formError ? <FormMessage tone="error">{formError}</FormMessage> : null}
+      <Button type="submit" size="touch" disabled={isSubmitting}>
+        <UserPlusIcon aria-hidden />
+        {isSubmitting ? "Creating link…" : "Create invite link"}
+      </Button>
+    </form>
+  );
+}

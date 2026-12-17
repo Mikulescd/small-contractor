@@ -1,0 +1,53 @@
+import { PageHeader } from "@/components/app-shell/page-header";
+import { InviteForm } from "@/components/team/invite-form";
+import { MemberList } from "@/components/team/member-list";
+import { PendingInvites } from "@/components/team/pending-invites";
+import { assignableRoles, isAdminRole } from "@/lib/auth/roles";
+import { requireMembership } from "@/lib/auth/session";
+import { listInvites, listTeam } from "@/lib/team/queries";
+
+export const metadata = { title: "Team · ContractorCRM" };
+
+export default async function TeamPage() {
+  const me = await requireMembership();
+  const { role, companyId } = me.membership;
+  const admin = isAdminRole(role);
+  const [members, invites] = await Promise.all([listTeam(companyId), admin ? listInvites(companyId) : []]);
+
+  return (
+    <>
+      <PageHeader title="Team" back={{ href: "/more", label: "More" }} />
+      <div className="grid gap-8 p-4 md:max-w-xl md:p-8">
+        {admin ? (
+          <section aria-labelledby="invite-heading" className="grid gap-3">
+            <div className="grid gap-1">
+              <h2 id="invite-heading" className="text-lg font-semibold">
+                Invite someone
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                You&apos;ll get a link to text or email them. They sign up with that email and join your company.
+              </p>
+            </div>
+            <InviteForm roles={assignableRoles(role)} />
+          </section>
+        ) : null}
+
+        {admin ? (
+          <section aria-labelledby="invites-heading" className="grid gap-3">
+            <h2 id="invites-heading" className="text-lg font-semibold">
+              Open invites
+            </h2>
+            <PendingInvites invites={invites} />
+          </section>
+        ) : null}
+
+        <section aria-labelledby="members-heading" className="grid gap-3">
+          <h2 id="members-heading" className="text-lg font-semibold">
+            Members ({members.length})
+          </h2>
+          <MemberList members={members} myRole={role} myUserId={me.id} />
+        </section>
+      </div>
+    </>
+  );
+}

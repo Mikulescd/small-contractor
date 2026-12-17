@@ -1,6 +1,7 @@
 /** Pages anyone can open. Everything else requires a signed-in user. */
 const AUTH_PAGES = ["/login", "/signup"];
-const PUBLIC_PREFIXES = ["/auth/"];
+// Invite links must open for people who aren't signed up yet.
+const PUBLIC_PREFIXES = ["/auth/", "/invite/"];
 
 export const HOME_PATH = "/jobs";
 
