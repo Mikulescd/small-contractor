@@ -284,6 +284,15 @@
       //   "sender_name": "Admin"
       // },
 
+      // Password reset: links straight to our /auth/confirm with a token, so it works on any device.
+      // A hosted project needs the same template pasted into its dashboard (see README).
+      "template": {
+        "recovery": {
+          "subject": "Reset your ContractorCRM password",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
+
       // Uncomment to customize email template
       // "template": {
       //   "invite": {

@@ -49,6 +49,19 @@ Owners and admins invite people from **More → Team**. There's no email sending
 
 "New link" replaces an invite's link (the old one stops working). Only the link's SHA-256 hash is stored. Only owners can invite or make owners; a company always keeps one owner.
 
+## Settings and permissions
+
+**More → Settings → User permissions** shows what each role can do. Owners can switch "Send password resets to teammates" on or off per role (`role_permissions` table; on for admins by default, always on for owners). Admins can only view it, and other roles don't see Settings. Everything else a role can do is fixed by the RLS policies. `src/lib/auth/permissions.ts` only describes those rules, so keep the two in step.
+
+## Password resets
+
+- **Forgot password?** on the login page emails a reset link.
+- **More → Team → Reset password** emails one to a teammate. The sender never sees the link or the password.
+
+Saving a new password logs out that person's other devices. A device that's in use can take up to an hour, until its current session token expires.
+
+The email has to link to our own `/auth/confirm` with a token, because Supabase's default link only works in the browser that asked for it. Local Supabase uses `supabase/templates/recovery.html`. On a hosted project, paste that file into Authentication → Email Templates → Reset password.
+
 ## Tenant isolation tests
 
 `supabase/tests/tenant_isolation_test.sql` probes **every** table with a `company_id` column, so new

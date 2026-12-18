@@ -1,12 +1,19 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { friendlyAuthError } from "@/lib/auth/errors";
 import { safeNextPath } from "@/lib/auth/routes";
+import { requestOrigin } from "@/lib/request-origin";
 import { createClient } from "@/lib/supabase/server";
-import { loginSchema, signupSchema, type LoginInput, type SignupInput } from "@/lib/validation/auth";
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  signupSchema,
+  type ForgotPasswordInput,
+  type LoginInput,
+  type SignupInput,
+} from "@/lib/validation/auth";
 
 export type AuthActionResult = { error: string } | { message: string } | undefined;
 
@@ -25,7 +32,7 @@ export async function signUp(input: SignupInput): Promise<AuthActionResult> {
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) return { error: "Check the highlighted fields." };
 
-  const origin = (await headers()).get("origin") ?? "";
+  const origin = await requestOrigin();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -42,4 +49,23 @@ export async function signUp(input: SignupInput): Promise<AuthActionResult> {
     return { message: "Check your email for a link to confirm your account." };
   }
   redirect("/onboarding");
+}
+
+/** Forgot password. Answers the same whether or not the account exists, so it can't be used to look people up. */
+export async function requestPasswordReset(input: ForgotPasswordInput): Promise<AuthActionResult> {
+  const parsed = forgotPasswordSchema.safeParse(input);
+  if (!parsed.success) return { error: "Enter a valid email address." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${await requestOrigin()}/auth/confirm?next=/reset-password`,
+  });
+  if (error) {
+    console.error("Password reset email failed:", error.code, error.message);
+    // Rate limits and refusals (4xx) can hint that the account exists, so those aren't shown.
+    if (!error.status || error.status >= 500) return { error: "Couldn't send the email. Please try again later." };
+  }
+  return {
+    message: `If ${parsed.data.email} has an account, a reset link is on its way. It can take a few minutes. Check your spam folder too.`,
+  };
 }

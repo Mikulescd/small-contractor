@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -51,6 +52,12 @@ export function LoginForm() {
         error={errors.password?.message}
         {...form.register("password")}
       />
+      <Link
+        href="/forgot-password"
+        className="-my-2 inline-flex min-h-11 items-center justify-self-start text-sm font-medium underline underline-offset-4"
+      >
+        Forgot password?
+      </Link>
       {formError ? <FormMessage tone="error">{formError}</FormMessage> : null}
       <Button type="submit" size="touch" disabled={isSubmitting}>
         {isSubmitting ? "Logging in…" : "Log in"}

@@ -4,6 +4,7 @@ import { MemberList } from "@/components/team/member-list";
 import { PendingInvites } from "@/components/team/pending-invites";
 import { assignableRoles, isAdminRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
+import { hasPermission } from "@/lib/settings/queries";
 import { listInvites, listTeam } from "@/lib/team/queries";
 
 export const metadata = { title: "Team · ContractorCRM" };
@@ -12,7 +13,11 @@ export default async function TeamPage() {
   const me = await requireMembership();
   const { role, companyId } = me.membership;
   const admin = isAdminRole(role);
-  const [members, invites] = await Promise.all([listTeam(companyId), admin ? listInvites(companyId) : []]);
+  const [members, invites, canResetPasswords] = await Promise.all([
+    listTeam(companyId),
+    admin ? listInvites(companyId) : [],
+    hasPermission(me.membership, "send_password_reset"),
+  ]);
 
   return (
     <>
@@ -45,7 +50,7 @@ export default async function TeamPage() {
           <h2 id="members-heading" className="text-lg font-semibold">
             Members ({members.length})
           </h2>
-          <MemberList members={members} myRole={role} myUserId={me.id} />
+          <MemberList members={members} myRole={role} myUserId={me.id} canResetPasswords={canResetPasswords} />
         </section>
       </div>
     </>

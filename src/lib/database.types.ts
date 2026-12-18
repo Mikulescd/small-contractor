@@ -271,6 +271,26 @@ isOneToOne: false
       referencedColumns: ["id","company_id"]
     }
                   ]
+                },"role_permissions": {
+                  Row: {
+                    "allowed": boolean,"company_id": string,"permission": string,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allowed"?: boolean,"company_id": string,"permission": string,"role": Database["public"]['Enums']["user_role"],"updated_at"?: string
+                  }
+                  Update: {
+                    "allowed"?: boolean,"company_id"?: string,"permission"?: string,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "role_permissions_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {

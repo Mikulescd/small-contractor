@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { loginSchema, onboardingSchema, signupSchema } from "./auth";
+import { loginSchema, newPasswordSchema, onboardingSchema, signupSchema } from "./auth";
 
 describe("loginSchema", () => {
   it("normalizes email", () => {
@@ -43,6 +43,16 @@ describe("signupSchema password confirmation", () => {
   });
   it("accepts matching passwords", () => {
     expect(signupSchema.safeParse({ ...base, confirmPassword: "longenough" }).success).toBe(true);
+  });
+});
+
+describe("newPasswordSchema", () => {
+  it("has the same length and match rules as signup", () => {
+    const ok = (password: string, confirmPassword: string) =>
+      newPasswordSchema.safeParse({ password, confirmPassword }).success;
+    expect(ok("short", "short")).toBe(false);
+    expect(ok("longenough", "different1")).toBe(false);
+    expect(ok("longenough", "longenough")).toBe(true);
   });
 });
 

@@ -1,17 +1,18 @@
 "use client";
 
+import { KeyRoundIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { changeMemberRole, removeMember } from "@/app/(app)/team/actions";
+import { changeMemberRole, removeMember, sendPasswordReset } from "@/app/(app)/team/actions";
 import { FormMessage } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { assignableRoles, canManageMember, ROLE_LABELS } from "@/lib/auth/roles";
 import type { UserRole } from "@/lib/auth/types";
 import type { TeamMember } from "@/lib/team/queries";
 
-type Props = { members: TeamMember[]; myRole: UserRole; myUserId: string };
+type Props = { members: TeamMember[]; myRole: UserRole; myUserId: string; canResetPasswords: boolean };
 
-export function MemberList({ members, myRole, myUserId }: Props) {
+export function MemberList({ members, myRole, myUserId, canResetPasswords }: Props) {
   return (
     <ul className="grid gap-3" aria-label="Team members">
       {members.map((m) => (
@@ -20,15 +21,19 @@ export function MemberList({ members, myRole, myUserId }: Props) {
           member={m}
           myRole={myRole}
           isSelf={m.userId === myUserId}
+          canResetPassword={canResetPasswords}
         />
       ))}
     </ul>
   );
 }
 
-function MemberRow({ member, myRole, isSelf }: { member: TeamMember; myRole: UserRole; isSelf: boolean }) {
+type RowProps = { member: TeamMember; myRole: UserRole; isSelf: boolean; canResetPassword: boolean };
+
+function MemberRow({ member, myRole, isSelf, canResetPassword }: RowProps) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [resetSentTo, setResetSentTo] = useState<string | null>(null);
   const name = member.fullName ?? member.email ?? "Unnamed member";
   const manageable = canManageMember(myRole, member.role, isSelf);
 
@@ -48,6 +53,17 @@ function MemberRow({ member, myRole, isSelf }: { member: TeamMember; myRole: Use
     startTransition(async () => {
       const result = await removeMember(member.id);
       if (result?.error) setError(result.error);
+    });
+  }
+
+  function resetPassword() {
+    if (!window.confirm(`Email ${member.email} a link to choose a new password?`)) return;
+    setError(null);
+    setResetSentTo(null);
+    startTransition(async () => {
+      const result = await sendPasswordReset(member.id);
+      if ("error" in result) setError(result.error);
+      else setResetSentTo(result.sentTo);
     });
   }
 
@@ -84,6 +100,24 @@ function MemberRow({ member, myRole, isSelf }: { member: TeamMember; myRole: Use
             Remove
           </Button>
         </div>
+      ) : null}
+      {canResetPassword && member.email ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="touch"
+          aria-label={`Reset password for ${name}`}
+          onClick={resetPassword}
+          disabled={pending}
+        >
+          <KeyRoundIcon aria-hidden />
+          Reset password
+        </Button>
+      ) : null}
+      {resetSentTo ? (
+        <FormMessage tone="success">
+          <span className="break-words">Reset link sent to {resetSentTo}.</span>
+        </FormMessage>
       ) : null}
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
     </li>

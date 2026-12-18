@@ -1,11 +1,12 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
 
 import { assignableRoles, canManageMember, isAdminRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
+import { requestOrigin } from "@/lib/request-origin";
 import { revalidateApp } from "@/lib/revalidate";
+import { hasPermission } from "@/lib/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 import { inviteErrorMessage } from "@/lib/team/errors";
 import { inviteUrl, newInviteToken } from "@/lib/team/tokens";
@@ -20,14 +21,6 @@ const INVITE_DAYS = 7;
 async function requireTeamAdmin() {
   const me = await requireMembership();
   return isAdminRole(me.membership.role) ? me : null;
-}
-
-async function requestOrigin(): Promise<string> {
-  const h = await headers();
-  const origin = h.get("origin");
-  if (origin) return origin;
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  return `${h.get("x-forwarded-proto") ?? "https"}://${host}`;
 }
 
 function newExpiry() {
@@ -146,4 +139,33 @@ export async function removeMember(membershipId: string): Promise<TeamActionResu
     .eq("id", ctx.member.id);
   if (error) return { error: memberErrorMessage(error) };
   revalidateApp();
+}
+
+/**
+ * Emails a teammate a link to choose a new password. Needs the "send password resets" permission
+ * (Settings). The sender never sees the link or the password.
+ */
+export async function sendPasswordReset(membershipId: string): Promise<{ error: string } | { sentTo: string }> {
+  const me = await requireMembership();
+  if (!z.uuid().safeParse(membershipId).success) return NOT_ALLOWED;
+  if (!(await hasPermission(me.membership, "send_password_reset"))) return NOT_ALLOWED;
+
+  const supabase = await createClient();
+  const { data: member } = await supabase
+    .from("memberships")
+    .select("email")
+    .eq("company_id", me.membership.companyId)
+    .eq("id", membershipId)
+    .maybeSingle();
+  if (!member?.email) return { error: "There's no email on file for this person." };
+
+  const { error } = await supabase.auth.resetPasswordForEmail(member.email, {
+    redirectTo: `${await requestOrigin()}/auth/confirm?next=/reset-password`,
+  });
+  if (error) {
+    console.error("Teammate password reset email failed:", error.code, error.message);
+    if (error.status === 429) return { error: "Too many emails sent recently. Wait a while, then try again." };
+    return { error: "Couldn't send the email. Please try again later." };
+  }
+  return { sentTo: member.email };
 }

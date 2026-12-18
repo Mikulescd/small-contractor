@@ -12,6 +12,10 @@ export function friendlyAuthError(error: { message?: string; code?: string } | n
   if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
     return "Please confirm your email first. Check your inbox for the link.";
   }
+  // Before weak_password: its message also says "password should be".
+  if (code === "same_password") {
+    return "That's already your password. Choose a different one.";
+  }
   if (code === "weak_password" || message.includes("password should be")) {
     return "That password is too weak. Use at least 8 characters.";
   }
