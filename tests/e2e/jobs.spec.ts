@@ -19,6 +19,7 @@ test("create an insurance job, move stages, add notes, mark lost, find it in boa
   await field(page, "Estimated value ($)").fill("14,500");
   await field(page, "Insurance carrier").fill("State Farm");
   await field(page, "Claim number").fill("CLM-123");
+  await field(page, "Policy number").fill("POL-456");
   await field(page, "Adjuster name").fill("Dana Adjuster");
   await field(page, "Deductible ($)").fill("1000");
   await field(page, "Date of loss").fill("2026-06-01");
@@ -33,6 +34,18 @@ test("create an insurance job, move stages, add notes, mark lost, find it in boa
   const claim = main(page).getByRole("region", { name: "Insurance claim" });
   await expect(claim.getByText("State Farm")).toBeVisible();
   await expect(claim.getByText("CLM-123")).toBeVisible();
+  // The policy number sits directly under the claim number.
+  const claimBox = (await claim.getByText("CLM-123").boundingBox())!;
+  const policyBox = (await claim.getByText("POL-456").boundingBox())!;
+  expect(Math.abs(policyBox.x - claimBox.x)).toBeLessThan(2);
+  expect(policyBox.y).toBeGreaterThan(claimBox.y);
+  // It survives an edit that doesn't touch it.
+  const jobUrl = page.url();
+  await page.goto(`${jobUrl}/edit`);
+  await expect(field(page, "Policy number")).toHaveValue("POL-456");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(jobUrl);
+  await expect(claim.getByText("POL-456")).toBeVisible();
   await expect(claim.getByText("$1,000")).toBeVisible();
   await expect(main(page).getByRole("link", { name: /Call/ })).toHaveAttribute("href", "tel:5551234567");
 

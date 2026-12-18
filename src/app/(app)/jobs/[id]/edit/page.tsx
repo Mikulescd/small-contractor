@@ -39,6 +39,7 @@ export default async function EditJobPage({ params }: PageProps<"/jobs/[id]/edit
             ownerUserId: job.owner_user_id ?? "",
             insuranceCarrier: job.insurance_carrier ?? "",
             claimNumber: job.claim_number ?? "",
+            policyNumber: job.policy_number ?? "",
             adjusterName: job.adjuster_name ?? "",
             adjusterPhone: job.adjuster_phone ?? "",
             deductible: centsToInput(job.deductible_cents),

@@ -109,6 +109,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
               <Detail label="Carrier">{job.insurance_carrier ?? "—"}</Detail>
               <Detail label="Claim #">{job.claim_number ?? "—"}</Detail>
               <Detail label="Adjuster">{job.adjuster_name ?? "—"}</Detail>
+              {/* Two columns: this spot is directly under Claim #. */}
+              <Detail label="Policy #">{job.policy_number ?? "—"}</Detail>
               <Detail label="Adjuster phone">
                 {telHref(job.adjuster_phone) ? (
                   <a href={telHref(job.adjuster_phone)!} className="underline underline-offset-4">

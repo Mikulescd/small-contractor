@@ -109,6 +109,7 @@ export function JobForm({ contactName, properties, members, defaultValues, jobId
         <FormSection title="Insurance claim">
           <FormField id="carrier" label="Insurance carrier" error={errors.insuranceCarrier?.message} {...form.register("insuranceCarrier")} />
           <FormField id="claim" label="Claim number" error={errors.claimNumber?.message} {...form.register("claimNumber")} />
+          <FormField id="policy" label="Policy number" error={errors.policyNumber?.message} {...form.register("policyNumber")} />
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField id="adjusterName" label="Adjuster name" error={errors.adjusterName?.message} {...form.register("adjusterName")} />
             <FormField

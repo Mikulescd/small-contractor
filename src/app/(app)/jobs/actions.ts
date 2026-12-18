@@ -48,6 +48,7 @@ async function jobColumns(input: JobInput, companyId: string) {
     // Insurance details only make sense on insurance jobs.
     insurance_carrier: insurance ? nullIfEmpty(input.insuranceCarrier) : null,
     claim_number: insurance ? nullIfEmpty(input.claimNumber) : null,
+    policy_number: insurance ? nullIfEmpty(input.policyNumber) : null,
     adjuster_name: insurance ? nullIfEmpty(input.adjusterName) : null,
     adjuster_phone: insurance ? nullIfEmpty(input.adjusterPhone) : null,
     deductible_cents: insurance ? (parseMoneyToCents(input.deductible) ?? null) : null,
