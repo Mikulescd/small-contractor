@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 
 /**
  * Landing page for links in Supabase emails (confirm signup, magic link, reset).
+ * Only for custom email templates and emails sent before /auth/callback existed, which is where
+ * our emails point now.
  * Handles both the PKCE `code` flow and the `token_hash` flow.
  */
 export async function GET(request: NextRequest) {

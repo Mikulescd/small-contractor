@@ -6,7 +6,7 @@ import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata = { title: "Choose a new password · ContractorCRM" };
 
-/** Reached from the reset email: /auth/confirm signs them in, then sends them here. */
+/** Reached from the reset email: /auth/callback signs them in, then sends them here. */
 export default function ResetPasswordPage() {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-8 px-5 py-10">

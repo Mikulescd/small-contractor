@@ -60,7 +60,9 @@ Owners and admins invite people from **More → Team**. There's no email sending
 
 Saving a new password logs out that person's other devices. A device that's in use can take up to an hour, until its current session token expires.
 
-The email has to link to our own `/auth/confirm` with a token, because Supabase's default link only works in the browser that asked for it. Local Supabase uses `supabase/templates/recovery.html`. On a hosted project, paste that file into Authentication → Email Templates → Reset password.
+## Email links
+
+Signup and reset emails use Supabase's **default templates** (the free plan can't edit them). `createEmailLinkClient()` requests them in a way that makes the link work in any browser, not just the one that asked; links land on `/auth/callback`. Always use it for anything that sends an auth email: the normal server client's links only work in the browser that asked.
 
 ## Tenant isolation tests
 

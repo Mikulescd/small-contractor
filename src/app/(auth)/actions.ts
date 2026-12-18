@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { friendlyAuthError } from "@/lib/auth/errors";
 import { safeNextPath } from "@/lib/auth/routes";
-import { requestOrigin } from "@/lib/request-origin";
+import { createEmailLinkClient, emailLinkTarget } from "@/lib/supabase/email-links";
 import { createClient } from "@/lib/supabase/server";
 import {
   forgotPasswordSchema,
@@ -32,14 +32,12 @@ export async function signUp(input: SignupInput): Promise<AuthActionResult> {
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) return { error: "Check the highlighted fields." };
 
-  const origin = await requestOrigin();
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
+  const { data, error } = await createEmailLinkClient().auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
       data: { full_name: parsed.data.fullName },
-      emailRedirectTo: `${origin}/auth/confirm?next=/onboarding`,
+      emailRedirectTo: await emailLinkTarget("/onboarding"),
     },
   });
   if (error) return { error: friendlyAuthError(error) };
@@ -48,6 +46,10 @@ export async function signUp(input: SignupInput): Promise<AuthActionResult> {
   if (!data.session) {
     return { message: "Check your email for a link to confirm your account." };
   }
+  // Confirmation off (local): log them in right away.
+  const supabase = await createClient();
+  const { error: sessionError } = await supabase.auth.setSession(data.session);
+  if (sessionError) return { error: friendlyAuthError(sessionError) };
   redirect("/onboarding");
 }
 
@@ -56,9 +58,8 @@ export async function requestPasswordReset(input: ForgotPasswordInput): Promise<
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) return { error: "Enter a valid email address." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${await requestOrigin()}/auth/confirm?next=/reset-password`,
+  const { error } = await createEmailLinkClient().auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: await emailLinkTarget("/reset-password"),
   });
   if (error) {
     console.error("Password reset email failed:", error.code, error.message);

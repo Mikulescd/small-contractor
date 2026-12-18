@@ -12,20 +12,19 @@ async function newPage(browser: Browser) {
   return { ctx, page: await ctx.newPage() };
 }
 
-/** The reset link emailed to this address, as a path on the app under test. */
-async function resetLinkFor(email: string): Promise<string> {
-  let path = "";
+/** The link in the latest email to this address (Supabase's default template, like production). */
+async function emailLinkFor(email: string): Promise<string> {
+  let link = "";
   await expect(async () => {
     const search = await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:"${email}"`)}`);
     const { messages } = (await search.json()) as { messages: { ID: string }[] };
     expect(messages.length).toBeGreaterThan(0);
     const message = (await (await fetch(`${MAILPIT}/message/${messages[0].ID}`)).json()) as { HTML: string };
     const href = /href="([^"]+)"/.exec(message.HTML)?.[1].replaceAll("&amp;", "&");
-    expect(href).toContain("/auth/confirm?token_hash=");
-    const url = new URL(href!);
-    path = url.pathname + url.search;
+    expect(href).toContain("/auth/v1/verify?token=");
+    link = href!;
   }).toPass();
-  return path;
+  return link;
 }
 
 async function chooseNewPassword(page: Page, password: string) {
@@ -54,7 +53,7 @@ test("forgot password: email link sets a new password and works once", async ({ 
   await p.getByRole("button", { name: "Email me a reset link" }).click();
   await expect(p.getByText(`If ${email} has an account`)).toBeVisible();
 
-  const link = await resetLinkFor(email);
+  const link = await emailLinkFor(email);
   await p.goto(link);
   await expect(p).toHaveURL(/\/reset-password$/);
 
@@ -135,7 +134,7 @@ test("role permissions decide who can send a teammate a password reset", async (
   await main(o).getByRole("button", { name: "Reset password for Pat Roofer" }).click();
   await expect(main(o).getByText(`Reset link sent to ${ownerEmail}.`)).toBeVisible();
   const ownerPhone = await newPage(browser);
-  await ownerPhone.page.goto(await resetLinkFor(ownerEmail));
+  await ownerPhone.page.goto(await emailLinkFor(ownerEmail));
   await expect(ownerPhone.page.getByText(`For ${ownerEmail}`)).toBeVisible();
   await chooseNewPassword(ownerPhone.page, NEW_PASSWORD);
   await expect(ownerPhone.page).toHaveURL(/\/jobs$/);

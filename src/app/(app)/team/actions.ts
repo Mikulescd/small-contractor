@@ -7,6 +7,7 @@ import { requireMembership } from "@/lib/auth/session";
 import { requestOrigin } from "@/lib/request-origin";
 import { revalidateApp } from "@/lib/revalidate";
 import { hasPermission } from "@/lib/settings/queries";
+import { createEmailLinkClient, emailLinkTarget } from "@/lib/supabase/email-links";
 import { createClient } from "@/lib/supabase/server";
 import { inviteErrorMessage } from "@/lib/team/errors";
 import { inviteUrl, newInviteToken } from "@/lib/team/tokens";
@@ -159,8 +160,8 @@ export async function sendPasswordReset(membershipId: string): Promise<{ error: 
     .maybeSingle();
   if (!member?.email) return { error: "There's no email on file for this person." };
 
-  const { error } = await supabase.auth.resetPasswordForEmail(member.email, {
-    redirectTo: `${await requestOrigin()}/auth/confirm?next=/reset-password`,
+  const { error } = await createEmailLinkClient().auth.resetPasswordForEmail(member.email, {
+    redirectTo: await emailLinkTarget("/reset-password"),
   });
   if (error) {
     console.error("Teammate password reset email failed:", error.code, error.message);
