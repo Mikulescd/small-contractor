@@ -59,6 +59,8 @@ Owners and admins invite people from **More → Team**. There's no email sending
 
 Admins can only view it, and other roles don't see Settings. Everything else a role can do is fixed by the RLS policies. `src/lib/auth/permissions.ts` only describes those rules, so keep the two in step.
 
+**Company profile** (owners and admins) edits the company name, phone, email and logo. Logos are in the private `company-logos` bucket at `{company_id}/{uuid}.png|jpg`; the whole team can see them, and they show on the More page.
+
 **Education link** (owners and admins) puts a Training button under More.
 
 **Third-party credentials** (owners only) stores DocuSign API settings in `integration_credentials`. The private key is encrypted in Supabase Vault and no app user can read it back. Nothing uses these credentials yet.

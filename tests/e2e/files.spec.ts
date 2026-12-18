@@ -1,16 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { addCrewMember, jobFilePaths, signedInClient } from "./admin";
-import { PASSWORD, createContact, createJobFromContact, field, signUpWithCompany } from "./helpers";
+import { PNG, PASSWORD, createContact, createJobFromContact, field, signUpWithCompany } from "./helpers";
 
 const main = (page: Page) => page.getByRole("main");
 const section = (page: Page) => main(page).getByRole("region", { name: "Photos & documents" });
 
-// Tiny real PNG (2x2, red) so the browser can decode and resize it.
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==",
-  "base64",
-);
 const photo = (name: string) => ({ name, mimeType: "image/png", buffer: PNG });
 const PDF = { name: "Signed contract.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") };
 

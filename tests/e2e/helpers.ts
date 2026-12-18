@@ -2,6 +2,12 @@ import { expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "correct-horse-1";
 
+/** Tiny valid PNG (2x2, red) that the browser can decode and resize. */
+export const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP4z8DwnwGM/zMwAAAf7gP9NRsAMwAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 export function uniqueEmail(prefix = "e2e") {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 }

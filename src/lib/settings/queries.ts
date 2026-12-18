@@ -3,6 +3,7 @@ import "server-only";
 import type { SwitchablePermission } from "@/lib/auth/permissions";
 import type { CurrentMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
+import { LOGO_BUCKET } from "@/lib/files/logo";
 import { createClient } from "@/lib/supabase/server";
 import { docusignConfigSchema, type DocusignConfig } from "@/lib/validation/settings";
 
@@ -57,4 +58,19 @@ export async function getDocusignConfig(companyId: string): Promise<DocusignConf
     .maybeSingle();
   if (error) throw new Error(`Could not load credentials: ${error.message}`);
   return data ? docusignConfigSchema.parse(data.config) : null;
+}
+
+/** Name, phone, email, and a link to the logo that works for an hour. */
+export async function getCompanyProfile(companyId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("companies")
+    .select("name, phone, email, logo_path")
+    .eq("id", companyId)
+    .single();
+  if (error) throw new Error(`Could not load the company: ${error.message}`);
+  const signed = data.logo_path
+    ? await supabase.storage.from(LOGO_BUCKET).createSignedUrl(data.logo_path, 60 * 60)
+    : null;
+  return { name: data.name, phone: data.phone, email: data.email, logoUrl: signed?.data?.signedUrl ?? null };
 }

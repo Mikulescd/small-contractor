@@ -4,12 +4,12 @@ import { z } from "zod";
 const optionalText = (max: number, label: string) =>
   z.string().trim().max(max, `${label} is too long`);
 
-const phone = optionalText(30, "Phone").refine(
+export const phone = optionalText(30, "Phone").refine(
   (v) => v === "" || v.replace(/\D/g, "").length >= 7,
   "Enter a phone number with at least 7 digits",
 );
 
-const email = z
+export const email = z
   .string()
   .trim()
   .toLowerCase()

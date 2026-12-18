@@ -120,8 +120,11 @@ test("drag a card to another column on desktop", async ({ page }, testInfo) => {
   const card = main(page).getByRole("link", { name: /Replacement – 7 Pine Rd/ });
   const scheduled = main(page).getByRole("region", { name: "Scheduled column" });
   await expect(main(page).getByRole("region", { name: "Lead column" }).getByText("$12,000").first()).toBeVisible();
+  // The board moves the card before the server has saved it, so wait for the save before reloading.
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/jobs") && r.ok());
   await card.dragTo(scheduled);
   await expect(scheduled.getByText("Replacement – 7 Pine Rd")).toBeVisible();
+  await (await saved).finished();
   await page.reload();
   await expect(main(page).getByRole("region", { name: "Scheduled column" }).getByText("Replacement – 7 Pine Rd")).toBeVisible();
   await expect(main(page).getByRole("region", { name: "Scheduled column" }).getByText("$12,000").first()).toBeVisible();

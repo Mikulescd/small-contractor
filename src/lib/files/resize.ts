@@ -3,7 +3,7 @@
  * which matters on job-site cellular. Returns null if the browser can't decode the image
  * (e.g. HEIC outside Safari); the caller then uploads the original.
  */
-export async function resizeImage(file: Blob, maxSide: number, quality: number): Promise<Blob | null> {
+export async function resizeImage(file: Blob, maxSide: number, quality: number, type: "image/jpeg" | "image/png" = "image/jpeg"): Promise<Blob | null> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -17,10 +17,12 @@ export async function resizeImage(file: Blob, maxSide: number, quality: number):
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    ctx.fillStyle = "#fff"; // transparent PNGs become white, not black, as JPEG
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (type === "image/jpeg") {
+      ctx.fillStyle = "#fff"; // transparent PNGs become white, not black, as JPEG
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    return await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
   } finally {
     bitmap.close();
   }

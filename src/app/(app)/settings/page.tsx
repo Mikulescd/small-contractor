@@ -2,6 +2,8 @@ import { CheckIcon, XIcon } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/app-shell/page-header";
+import { CompanyLogo } from "@/components/settings/company-logo";
+import { CompanyProfileForm } from "@/components/settings/company-profile-form";
 import { DocusignForm } from "@/components/settings/docusign-form";
 import { PermissionSwitch } from "@/components/settings/permission-switch";
 import { SettingsMenu } from "@/components/settings/settings-menu";
@@ -16,7 +18,7 @@ import {
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
-import { getDocusignConfig, getTrainingUrl, rolesWithPermission } from "@/lib/settings/queries";
+import { getCompanyProfile, getDocusignConfig, getTrainingUrl, rolesWithPermission } from "@/lib/settings/queries";
 
 export const metadata = { title: "Settings · ContractorCRM" };
 
@@ -24,7 +26,7 @@ export default async function SettingsPage() {
   const { membership } = await requireMembership();
   if (!isAdminRole(membership.role)) redirect("/more");
   const canEdit = membership.role === "owner";
-  const [switches, trainingUrl, docusign] = await Promise.all([
+  const [switches, trainingUrl, docusign, company] = await Promise.all([
     Promise.all(
       SWITCHABLE_PERMISSIONS.map(async (permission) => ({
         permission,
@@ -33,12 +35,19 @@ export default async function SettingsPage() {
     ),
     getTrainingUrl(membership.companyId),
     canEdit ? getDocusignConfig(membership.companyId) : null,
+    getCompanyProfile(membership.companyId),
   ]);
 
   return (
     <>
       <PageHeader title="Settings" back={{ href: "/more", label: "More" }} />
       <div className="grid gap-4 p-4 md:max-w-4xl md:p-8">
+        <SettingsMenu title="Company profile" description="Name, phone, email and logo">
+          <CompanyLogo companyId={membership.companyId} url={company.logoUrl} />
+          <CompanyProfileForm
+            profile={{ name: company.name, phone: company.phone ?? "", email: company.email ?? "" }}
+          />
+        </SettingsMenu>
         <SettingsMenu title="User permissions" description="What each role can see and do">
           <div className="grid gap-2 text-sm text-muted-foreground">
             <p>{canEdit ? "Use the switches to change a role." : "Only owners can change the switches."}</p>

@@ -52,7 +52,7 @@ export function fixedPermissions(role: UserRole): FixedPermission[] {
       label: `Invite, remove and change roles of team members${role === "admin" ? " (except owners)" : ""}`,
       allowed: admin,
     },
-    { label: "Change the training link", allowed: admin },
+    { label: "Change the company profile and training link", allowed: admin },
     { label: "Change these permissions and third-party credentials", allowed: owner },
   ];
 }

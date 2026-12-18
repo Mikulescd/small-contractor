@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/button-link";
 import { buttonVariants } from "@/components/ui/button";
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
-import { getTrainingUrl, hasPermission } from "@/lib/settings/queries";
+import { getCompanyProfile, getTrainingUrl, hasPermission } from "@/lib/settings/queries";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "More · ContractorCRM" };
@@ -15,12 +15,21 @@ export default async function MorePage() {
   const { membership, fullName, email } = await requireMembership();
   // Admins can always read the link (they set it), so check the switch as well.
   const canSeeTraining = await hasPermission(membership, "view_training");
-  const trainingUrl = canSeeTraining ? await getTrainingUrl(membership.companyId) : null;
+  const [trainingUrl, company] = await Promise.all([
+    canSeeTraining ? getTrainingUrl(membership.companyId) : null,
+    getCompanyProfile(membership.companyId),
+  ]);
 
   return (
     <>
       <PageHeader title="More" />
       <div className="grid gap-6 p-4 md:max-w-md md:p-8">
+        {company.logoUrl ? (
+          <div className="flex h-24 items-center justify-center rounded-xl border bg-white p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+            <img src={company.logoUrl} alt="Company logo" className="max-h-full max-w-full object-contain" />
+          </div>
+        ) : null}
         <dl className="grid gap-4 rounded-xl border p-4">
           <div>
             <dt className="text-xs text-muted-foreground">Company</dt>
