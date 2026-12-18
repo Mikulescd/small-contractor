@@ -89,8 +89,9 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
         </Section>
 
         <Section title="Photos & documents">
-          <FileUploader companyId={me.membership.companyId} jobId={id} />
-          <JobFiles photos={files.photos} documents={files.documents} names={names} myUserId={me.id} isStaff={canEdit} />
+          <FileUploader companyId={me.membership.companyId} jobId={id}>
+            <JobFiles photos={files.photos} documents={files.documents} names={names} myUserId={me.id} isStaff={canEdit} />
+          </FileUploader>
         </Section>
 
         <Section title="Details">

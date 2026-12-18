@@ -1,7 +1,7 @@
 "use client";
 
 import { CameraIcon, FileTextIcon, ImagePlusIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { recordJobFiles } from "@/app/(app)/jobs/file-actions";
 import { FormMessage } from "@/components/form-field";
@@ -28,16 +28,68 @@ const THUMB_MAX_SIDE = 400;
 const pickerClass =
   "relative flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border bg-background px-3 text-sm font-medium hover:bg-muted/50 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:pointer-events-none has-disabled:opacity-50";
 
-/** Camera / photo library / document pickers. Uploads go straight to Storage. */
-export function FileUploader({ companyId, jobId }: { companyId: string; jobId: string }) {
+const hasFiles = (e: { dataTransfer: DataTransfer | null }) => !!e.dataTransfer?.types.includes("Files");
+
+/**
+ * Camera / photo library / document pickers, plus drag and drop anywhere over them or the
+ * children (the job's file list). Uploads go straight to Storage.
+ */
+export function FileUploader({
+  companyId,
+  jobId,
+  children,
+}: {
+  companyId: string;
+  jobId: string;
+  children?: React.ReactNode;
+}) {
   const id = useId();
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = status !== null;
+  const [dragging, setDragging] = useState(false);
+  // Browsers also report "Files" when someone drags a photo already on the page; that isn't an upload.
+  const dragFromPage = useRef(false);
 
-  async function upload(list: FileList | null, input: HTMLInputElement) {
-    const files = Array.from(list ?? []);
-    input.value = ""; // allow picking the same file again
+  useEffect(() => {
+    const start = () => void (dragFromPage.current = true);
+    const end = () => void (dragFromPage.current = false);
+    // A file dropped just outside the box would otherwise open in place of the app.
+    const block = (e: DragEvent) => {
+      if (hasFiles(e)) e.preventDefault();
+    };
+    window.addEventListener("dragstart", start);
+    window.addEventListener("dragend", end);
+    window.addEventListener("dragover", block);
+    window.addEventListener("drop", block);
+    return () => {
+      window.removeEventListener("dragstart", start);
+      window.removeEventListener("dragend", end);
+      window.removeEventListener("dragover", block);
+      window.removeEventListener("drop", block);
+    };
+  }, []);
+
+  function onDragOver(e: React.DragEvent) {
+    if (!hasFiles(e) || dragFromPage.current) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = busy ? "none" : "copy";
+    if (!busy) setDragging(true);
+  }
+
+  function onDragLeave(e: React.DragEvent) {
+    // Moving between elements inside the box also fires this.
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+  }
+
+  function onDrop(e: React.DragEvent) {
+    setDragging(false);
+    if (!hasFiles(e) || dragFromPage.current) return;
+    e.preventDefault();
+    if (!busy) void upload(Array.from(e.dataTransfer.files));
+  }
+
+  async function upload(files: File[]) {
     if (!files.length) return;
     setError(null);
     if (files.length > MAX_FILES_PER_UPLOAD) {
@@ -108,14 +160,30 @@ export function FileUploader({ companyId, jobId }: { companyId: string; jobId: s
         aria-label={label}
         disabled={busy}
         className="sr-only"
-        onChange={(e) => upload(e.currentTarget.files, e.currentTarget)}
+        onChange={(e) => {
+          const files = Array.from(e.currentTarget.files ?? []);
+          e.currentTarget.value = ""; // allow picking the same file again
+          void upload(files);
+        }}
         {...inputProps}
       />
     </label>
   );
 
   return (
-    <div className="grid gap-2" id={`uploader-${id}`}>
+    <div
+      className="relative grid gap-3"
+      id={`uploader-${id}`}
+      onDragEnter={onDragOver}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
+      {dragging ? (
+        <div className="pointer-events-none absolute -inset-2 z-20 flex items-start justify-center rounded-xl border-2 border-dashed border-primary bg-background/85 pt-8 font-medium">
+          Drop files to add them to this job
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {picker(
           "Take photo",
@@ -126,12 +194,16 @@ export function FileUploader({ companyId, jobId }: { companyId: string; jobId: s
         {picker("Add photos", <ImagePlusIcon className="size-5" aria-hidden />, { accept: "image/*", multiple: true })}
         {picker("Add document", <FileTextIcon className="size-5" aria-hidden />, { accept: DOCUMENT_ACCEPT, multiple: true })}
       </div>
+      <p className="hidden text-sm text-muted-foreground pointer-fine:block">
+        Or drag photos and documents here from your computer.
+      </p>
       {status ? (
         <p role="status" className="text-sm text-muted-foreground">
           {status}
         </p>
       ) : null}
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
+      {children}
     </div>
   );
 }

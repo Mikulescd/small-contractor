@@ -60,6 +60,53 @@ test("upload photos and a document, view, delete", async ({ page }) => {
   await expect(section(page).getByRole("list", { name: "Photos" }).getByRole("button")).toHaveCount(1);
 });
 
+test("drag and drop photos and documents together", async ({ page }) => {
+  await signUpWithCompany(page);
+  await createContact(page, "Dora", "Drop", "4 Elm St");
+  await createJobFromContact(page, "3000");
+  const dataTransfer = (files: { name: string; mimeType: string; buffer: Buffer }[]) =>
+    page.evaluateHandle(
+      (list) => {
+        const dt = new DataTransfer();
+        for (const f of list) {
+          const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
+          dt.items.add(new File([bytes], f.name, { type: f.type }));
+        }
+        return dt;
+      },
+      files.map((f) => ({ name: f.name, type: f.mimeType, data: f.buffer.toString("base64") })),
+    );
+  const hint = section(page).getByText("Drop files to add them to this job");
+  const target = section(page).getByText("No photos or documents yet.");
+
+  // Hover shows the hint; leaving hides it.
+  const good = await dataTransfer([photo("roof.png"), PDF]);
+  await target.dispatchEvent("dragover", { dataTransfer: good });
+  await expect(hint).toBeVisible();
+  await target.dispatchEvent("dragleave", { dataTransfer: good });
+  await expect(hint).toHaveCount(0);
+
+  // One bad file stops the batch, with the same message as the pickers.
+  const exe = { name: "virus.exe", mimeType: "application/x-msdownload", buffer: Buffer.from("MZ") };
+  await target.dispatchEvent("drop", { dataTransfer: await dataTransfer([photo("roof.png"), exe]) });
+  await expect(section(page).getByText(/isn't supported/)).toBeVisible();
+
+  await target.dispatchEvent("drop", { dataTransfer: good });
+  const photos = section(page).getByRole("list", { name: "Photos" });
+  await expect(photos.getByRole("button")).toHaveCount(1);
+  await expect(section(page).getByRole("link", { name: /Signed contract\.pdf/ })).toBeVisible();
+  await expect(main(page).getByRole("list", { name: "Timeline" }).getByText("Added 1 photo and 1 document")).toBeVisible();
+
+  // Dragging a photo that's already on the page doesn't upload a copy.
+  await photos.locator("img").dispatchEvent("dragstart", { dataTransfer: good });
+  await photos.dispatchEvent("dragover", { dataTransfer: good });
+  await expect(hint).toHaveCount(0);
+  await photos.dispatchEvent("drop", { dataTransfer: good });
+  await page.waitForTimeout(500);
+  await expect(section(page).getByText(/^(Uploading|Saving)/)).toHaveCount(0);
+  await expect(photos.getByRole("button")).toHaveCount(1);
+});
+
 test("crew upload to their job; another company can't list, download or upload its files", async ({ page, browser }) => {
   const { email: ownerEmail } = await signUpWithCompany(page, "Photo Co");
   await createContact(page, "Hal", "Ives", "3 Cedar Ct");
