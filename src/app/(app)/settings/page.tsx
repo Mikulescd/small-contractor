@@ -2,9 +2,13 @@ import { CheckIcon, XIcon } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/app-shell/page-header";
+import { DocusignForm } from "@/components/settings/docusign-form";
 import { PermissionSwitch } from "@/components/settings/permission-switch";
+import { SettingsMenu } from "@/components/settings/settings-menu";
+import { TrainingLinkForm } from "@/components/settings/training-link-form";
 import {
   fixedPermissions,
+  hasSwitch,
   PERMISSION_LABELS,
   SWITCHABLE_PERMISSIONS,
   SWITCHABLE_ROLES,
@@ -12,7 +16,7 @@ import {
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
-import { rolesWithPermission } from "@/lib/settings/queries";
+import { getDocusignConfig, getTrainingUrl, rolesWithPermission } from "@/lib/settings/queries";
 
 export const metadata = { title: "Settings · ContractorCRM" };
 
@@ -20,48 +24,68 @@ export default async function SettingsPage() {
   const { membership } = await requireMembership();
   if (!isAdminRole(membership.role)) redirect("/more");
   const canEdit = membership.role === "owner";
-  const switches = await Promise.all(
-    SWITCHABLE_PERMISSIONS.map(async (permission) => ({
-      permission,
-      roles: await rolesWithPermission(membership.companyId, permission),
-    })),
-  );
+  const [switches, trainingUrl, docusign] = await Promise.all([
+    Promise.all(
+      SWITCHABLE_PERMISSIONS.map(async (permission) => ({
+        permission,
+        roles: await rolesWithPermission(membership.companyId, permission),
+      })),
+    ),
+    getTrainingUrl(membership.companyId),
+    canEdit ? getDocusignConfig(membership.companyId) : null,
+  ]);
 
   return (
     <>
       <PageHeader title="Settings" back={{ href: "/more", label: "More" }} />
-      <section aria-labelledby="permissions-heading" className="grid gap-4 p-4 md:max-w-4xl md:p-8">
-        <div className="grid gap-1">
-          <h2 id="permissions-heading" className="text-lg font-semibold">
-            User permissions
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            What each role can do in {membership.companyName}.{" "}
-            {canEdit ? "Use the switches to change a role." : "Only owners can change the switches."}
-          </p>
-        </div>
-        <div className="grid items-start gap-4 md:grid-cols-2">
-          <RoleCard role="owner">
-            {SWITCHABLE_PERMISSIONS.map((p) => (
-              <PermissionLine key={p} label={PERMISSION_LABELS[p]} allowed />
-            ))}
-          </RoleCard>
-          {SWITCHABLE_ROLES.map((role) => (
-            <RoleCard key={role} role={role}>
-              {switches.map(({ permission, roles }) => (
-                <li key={permission} className="border-t pt-2">
-                  <PermissionSwitch
-                    role={role}
-                    permission={permission}
-                    allowed={roles.includes(role)}
-                    canEdit={canEdit}
-                  />
-                </li>
+      <div className="grid gap-4 p-4 md:max-w-4xl md:p-8">
+        <SettingsMenu title="User permissions" description="What each role can see and do">
+          <div className="grid gap-2 text-sm text-muted-foreground">
+            <p>{canEdit ? "Use the switches to change a role." : "Only owners can change the switches."}</p>
+            <p>
+              Someone&apos;s own jobs are the ones they&apos;re assigned to or the sales rep for. Their own contacts are
+              the customers on those jobs, plus contacts they added.
+            </p>
+          </div>
+          <div className="grid items-start gap-4 md:grid-cols-2">
+            <RoleCard role="owner">
+              {SWITCHABLE_PERMISSIONS.map((p) => (
+                <PermissionLine key={p} label={PERMISSION_LABELS[p]} allowed />
               ))}
             </RoleCard>
-          ))}
-        </div>
-      </section>
+            {SWITCHABLE_ROLES.map((role) => (
+              <RoleCard key={role} role={role}>
+                {switches
+                  .filter(({ permission }) => hasSwitch(role, permission))
+                  .map(({ permission, roles }) => (
+                    <li key={permission} className="border-t pt-2">
+                      <PermissionSwitch
+                        role={role}
+                        permission={permission}
+                        allowed={roles.includes(role)}
+                        canEdit={canEdit}
+                      />
+                    </li>
+                  ))}
+              </RoleCard>
+            ))}
+          </div>
+        </SettingsMenu>
+        {canEdit ? (
+          <SettingsMenu title="Third-party credentials" description="Keys for services like DocuSign">
+            <p className="text-sm text-muted-foreground">
+              Only owners see this. The private key is stored encrypted and never shown again.
+            </p>
+            <DocusignForm saved={docusign} />
+          </SettingsMenu>
+        ) : null}
+        <SettingsMenu title="Education link" description="Your training curriculum website">
+          <p className="text-sm text-muted-foreground">
+            Adds a Training button under More. Choose which roles see it in User permissions. Leave blank to remove it.
+          </p>
+          <TrainingLinkForm url={trainingUrl ?? ""} />
+        </SettingsMenu>
+      </div>
     </>
   );
 }

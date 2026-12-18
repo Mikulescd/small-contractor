@@ -4,6 +4,7 @@ import type { SwitchablePermission } from "@/lib/auth/permissions";
 import type { CurrentMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
+import { docusignConfigSchema, type DocusignConfig } from "@/lib/validation/settings";
 
 /** Whether my role has this switchable permission in my company. */
 export async function hasPermission(me: CurrentMembership, permission: SwitchablePermission): Promise<boolean> {
@@ -31,4 +32,29 @@ export async function rolesWithPermission(companyId: string, permission: Switcha
     .eq("allowed", true);
   if (error) throw new Error(`Could not load permissions: ${error.message}`);
   return data.map((r) => r.role);
+}
+
+/** The company's training website, or null if unset (or my role isn't allowed to see it). */
+export async function getTrainingUrl(companyId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("company_settings")
+    .select("training_url")
+    .eq("company_id", companyId)
+    .maybeSingle();
+  if (error) throw new Error(`Could not load settings: ${error.message}`);
+  return data?.training_url ?? null;
+}
+
+/** Saved DocuSign settings without the private key (owners only, by RLS). */
+export async function getDocusignConfig(companyId: string): Promise<DocusignConfig | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("integration_credentials")
+    .select("config")
+    .eq("company_id", companyId)
+    .eq("provider", "docusign")
+    .maybeSingle();
+  if (error) throw new Error(`Could not load credentials: ${error.message}`);
+  return data ? docusignConfigSchema.parse(data.config) : null;
 }

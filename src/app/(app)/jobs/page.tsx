@@ -6,9 +6,10 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { JobCardContent } from "@/components/jobs/job-card";
 import { JobFilters } from "@/components/jobs/job-filters";
 import { PipelineBoard } from "@/components/jobs/pipeline-board";
-import { isStaffRole } from "@/lib/auth/roles";
+import { isAdminRole, isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { JOB_LIST_LIMIT, listJobs, listMembers, listStages, parseJobFilters } from "@/lib/jobs/queries";
+import { hasPermission } from "@/lib/settings/queries";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Jobs · ContractorCRM" };
@@ -24,6 +25,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
     listMembers(),
   ]);
   const canEdit = isStaffRole(membership.role);
+  const ownJobsOnly = !isAdminRole(membership.role) && !(await hasPermission(membership, "view_all_jobs"));
   const ownerNames = Object.fromEntries(members.map((m) => [m.userId, m.name]));
   const stageNames = Object.fromEntries(stages.map((s) => [s.id, s.name]));
   // Archived stages only show if jobs are still in them.
@@ -58,6 +60,9 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
         </div>
       </PageHeader>
 
+      {ownJobsOnly && jobs.length > 0 ? (
+        <p className="px-4 pt-4 text-sm text-muted-foreground md:px-8">Showing only your jobs.</p>
+      ) : null}
       {view === "board" ? (
         <div className="pt-4">
           {jobs.length === 0 ? (

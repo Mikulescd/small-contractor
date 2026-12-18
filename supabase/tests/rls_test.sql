@@ -127,7 +127,7 @@ select throws_ok(
 select throws_ok(
   $$ insert into jobs (company_id, contact_id, title) values
      ((select id from ids where k='A'), 'c0000000-0000-0000-0000-0000000000b1', 'Cross-tenant') $$,
-  '23503', null, 'job cannot reference another company''s contact');
+  '42501', null, 'job cannot reference another company''s contact');
 select throws_ok(
   $$ insert into job_assignments (job_id, user_id, company_id) values
      ('e0000000-0000-0000-0000-0000000000a2', 'b0000000-0000-0000-0000-00000000000a', (select id from ids where k='A')) $$,

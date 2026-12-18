@@ -37,6 +37,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"company_settings": {
+                  Row: {
+                    "company_id": string,"training_url": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"training_url"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"training_url"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_settings_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"contacts": {
                   Row: {
                     "business_name": string | null,"company_id": string,"created_at": string,"created_by": string | null,"display_name": string | null,"email": string | null,"first_name": string | null,"id": string,"kind": string,"last_name": string | null,"notes": string | null,"phone": string | null,"search_text": string | null,"source": string | null,"updated_at": string
@@ -51,6 +71,26 @@ export type Database = {
                   Relationships: [
                     {
       foreignKeyName: "contacts_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"integration_credentials": {
+                  Row: {
+                    "company_id": string,"config": NonNullable<Json>,"provider": string,"secret_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"config"?: NonNullable<Json>,"provider": string,"secret_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"config"?: NonNullable<Json>,"provider"?: string,"secret_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "integration_credentials_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: false
       referencedRelation: "companies"
@@ -300,6 +340,15 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_invitation_id": string }; Returns: string
                            },
+"can_access_contact":
+{ Args: { "p_contact_id": string }; Returns: boolean
+                           },
+"can_access_job":
+{ Args: { "p_job_id": string }; Returns: boolean
+                           },
+"can_see_all_jobs":
+{ Args: { "p_company_id": string }; Returns: boolean
+                           },
 "create_company":
 { Args: { "p_full_name"?: string,"p_name": string }; Returns: string
                            },
@@ -307,6 +356,9 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: {
               "company_name": string,"email": string,"expired": boolean,"id": string,"role": Database["public"]['Enums']["user_role"]
             }[]
+                           },
+"has_permission":
+{ Args: { "p_company_id": string,"p_permission": string }; Returns: boolean
                            },
 "has_role":
 { Args: { "p_company_id": string,"p_roles": (Database["public"]['Enums']["user_role"])[] }; Returns: boolean
@@ -336,6 +388,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "company_name": string,"expires_at": string,"id": string,"role": Database["public"]['Enums']["user_role"]
             }[]
+                           },
+"save_integration_credentials":
+{ Args: { "p_company_id": string,"p_config": Json,"p_provider": string,"p_secret"?: string }; Returns: undefined
                            },
 "seed_default_job_stages":
 { Args: { "p_company_id": string }; Returns: undefined

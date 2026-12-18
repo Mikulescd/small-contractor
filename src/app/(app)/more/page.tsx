@@ -1,15 +1,21 @@
-import { ChevronRightIcon, SettingsIcon, UsersIcon } from "lucide-react";
+import { ChevronRightIcon, ExternalLinkIcon, GraduationCapIcon, SettingsIcon, UsersIcon } from "lucide-react";
 
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ButtonLink } from "@/components/button-link";
+import { buttonVariants } from "@/components/ui/button";
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
+import { getTrainingUrl, hasPermission } from "@/lib/settings/queries";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "More · ContractorCRM" };
 
 export default async function MorePage() {
   const { membership, fullName, email } = await requireMembership();
+  // Admins can always read the link (they set it), so check the switch as well.
+  const canSeeTraining = await hasPermission(membership, "view_training");
+  const trainingUrl = canSeeTraining ? await getTrainingUrl(membership.companyId) : null;
 
   return (
     <>
@@ -37,6 +43,20 @@ export default async function MorePage() {
           </span>
           <ChevronRightIcon aria-hidden />
         </ButtonLink>
+        {trainingUrl ? (
+          <a
+            href={trainingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants({ variant: "outline", size: "touch" }), "justify-between")}
+          >
+            <span className="inline-flex items-center gap-2">
+              <GraduationCapIcon aria-hidden />
+              Training
+            </span>
+            <ExternalLinkIcon aria-hidden />
+          </a>
+        ) : null}
         {isAdminRole(membership.role) ? (
           <ButtonLink href="/settings" variant="outline" size="touch" className="justify-between">
             <span className="inline-flex items-center gap-2">

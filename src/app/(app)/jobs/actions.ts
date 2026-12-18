@@ -74,15 +74,14 @@ export async function createJob(input: JobInput): Promise<ActionResult> {
     .single();
   if (!lead) return FAILED;
 
-  const { data, error } = await supabase
-    .from("jobs")
-    .insert({ company_id: companyId, stage_id: lead.id, ...columns })
-    .select("id")
-    .single();
-  if (error || !data) return FAILED;
+  // Don't read the row back from the insert: a role limited to its own jobs is only assigned to the
+  // job just after it's saved, so RLS would refuse the whole insert.
+  const id = crypto.randomUUID();
+  const { error } = await supabase.from("jobs").insert({ id, company_id: companyId, stage_id: lead.id, ...columns });
+  if (error) return FAILED;
 
   revalidateApp();
-  redirect(`/jobs/${data.id}`);
+  redirect(`/jobs/${id}`);
 }
 
 export async function updateJob(jobId: string, input: JobInput): Promise<ActionResult> {
@@ -102,6 +101,9 @@ export async function updateJob(jobId: string, input: JobInput): Promise<ActionR
     .eq("company_id", companyId)
     .eq("id", jobId)
     .select("id");
+  if (error?.code === "42501") {
+    return { error: "You'd lose access to this job. Assign yourself to it first, then change the sales rep." };
+  }
   if (error || !data?.length) return FAILED;
 
   revalidateApp();

@@ -51,7 +51,17 @@ Owners and admins invite people from **More → Team**. There's no email sending
 
 ## Settings and permissions
 
-**More → Settings → User permissions** shows what each role can do. Owners can switch "Send password resets to teammates" on or off per role (`role_permissions` table; on for admins by default, always on for owners). Admins can only view it, and other roles don't see Settings. Everything else a role can do is fixed by the RLS policies. `src/lib/auth/permissions.ts` only describes those rules, so keep the two in step.
+**More → Settings → User permissions** shows what each role can do. Owners can switch these per role (`role_permissions` table, always on for owners):
+
+- **See all jobs and contacts** (sales and office; on by default). Off means they only reach their own jobs (assigned to them, or they're the sales rep) and contacts (on those jobs, or added by them). RLS enforces it through `can_access_job()` and `can_access_contact()`; use those in the policies of any new table that hangs off a job or contact. A job they create is assigned to them automatically.
+- **See the training link** (on by default).
+- **Send password resets to teammates** (on for admins by default).
+
+Admins can only view it, and other roles don't see Settings. Everything else a role can do is fixed by the RLS policies. `src/lib/auth/permissions.ts` only describes those rules, so keep the two in step.
+
+**Education link** (owners and admins) puts a Training button under More.
+
+**Third-party credentials** (owners only) stores DocuSign API settings in `integration_credentials`. The private key is encrypted in Supabase Vault and no app user can read it back. Nothing uses these credentials yet.
 
 ## Password resets
 

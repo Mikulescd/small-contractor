@@ -120,12 +120,15 @@ test("role permissions decide who can send a teammate a password reset", async (
   // The owner switches it on for Office.
   await page.goto("/more");
   await main(page).getByRole("link", { name: "Settings" }).click();
+  const permissions = (p: Page) => main(p).getByText("User permissions", { exact: true });
+  await permissions(page).click();
   const officeSwitch = main(page).getByRole("switch", { name: /^Office: Send password resets/ });
   await expect(main(page).getByRole("switch", { name: /^Admin: Send password resets/ })).toBeChecked();
   await expect(officeSwitch).not.toBeChecked();
   await officeSwitch.click();
   await expect(officeSwitch).toBeChecked();
   await page.reload();
+  await permissions(page).click();
   await expect(officeSwitch).toBeChecked();
 
   // Olive can now send the owner a reset; the link works in a browser that never asked for it.
@@ -147,6 +150,8 @@ test("role permissions decide who can send a teammate a password reset", async (
     await o.goto("/settings");
     await expect(o.getByRole("heading", { name: "Settings" })).toBeVisible({ timeout: 1_000 });
   }).toPass();
+  await expect(main(o).getByText("Third-party credentials", { exact: true })).toHaveCount(0);
+  await permissions(o).click();
   await expect(main(o).getByText("Only owners can change the switches.")).toBeVisible();
   for (const s of await main(o).getByRole("switch").all()) await expect(s).toBeDisabled();
 
