@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 import { requireMembership } from "@/lib/auth/session";
-import { parsePersonKey } from "@/lib/crews/people";
+import { findTeammateWith, parsePersonKey } from "@/lib/crews/people";
 import { canManageCrews } from "@/lib/crews/queries";
 import { revalidateApp } from "@/lib/revalidate";
 import { createClient } from "@/lib/supabase/server";
@@ -113,8 +113,14 @@ export async function removeCrewMember(crewId: string, personKey: string): Promi
   revalidateApp();
 }
 
-/** Adds someone who doesn't log in, or updates the one with this id. */
-export async function saveCrewWorker(input: CrewWorkerInput, workerId?: string): Promise<CrewActionResult> {
+/**
+ * Adds someone who doesn't log in, or updates the one with this id. Refuses a phone or email that
+ * belongs to a teammate, and says which field it was.
+ */
+export async function saveCrewWorker(
+  input: CrewWorkerInput,
+  workerId?: string,
+): Promise<{ error: string; field?: "phone" | "email" } | undefined> {
   const companyId = await managerCompany(...(workerId === undefined ? [] : [workerId]));
   if (!companyId) return NOT_ALLOWED;
   const parsed = crewWorkerSchema.safeParse(input);
@@ -123,6 +129,18 @@ export async function saveCrewWorker(input: CrewWorkerInput, workerId?: string):
   const { name, phone, email } = parsed.data;
   const values = { name, phone: phone || null, email: email || null };
   const supabase = await createClient();
+  const { data: members, error: membersError } = await supabase
+    .from("memberships")
+    .select("full_name, phone, email")
+    .eq("company_id", companyId);
+  if (membersError) return FAILED;
+  const taken = findTeammateWith(members, { phone, email });
+  if (taken) {
+    const who = taken.member.full_name || taken.member.email || "someone";
+    const what = taken.field === "phone" ? "phone number" : "email";
+    return { field: taken.field, error: `This ${what} belongs to ${who}, who is already on your team.` };
+  }
+
   const { data, error } = await (workerId === undefined
     ? supabase.from("crew_workers").insert({ ...values, company_id: companyId }).select("id")
     : supabase.from("crew_workers").update(values).eq("company_id", companyId).eq("id", workerId).select("id"));

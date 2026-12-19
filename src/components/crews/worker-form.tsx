@@ -22,7 +22,8 @@ export function WorkerForm({ worker, onDone }: { worker?: CrewWorker; onDone?: (
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
     const result = await saveCrewWorker(values, worker?.id);
-    if (result?.error) return setFormError(result.error);
+    if (result?.field) return form.setError(result.field, { message: result.error }, { shouldFocus: true });
+    if (result) return setFormError(result.error);
     if (!worker) form.reset();
     onDone?.();
   });

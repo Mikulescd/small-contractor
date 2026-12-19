@@ -1,3 +1,5 @@
+import { digitsOnly } from "@/lib/contacts/format";
+
 /**
  * Crews mix two kinds of people: teammates who log in ("user") and people without a login
  * ("worker"). Forms and actions name either one with a key like "user:<uuid>".
@@ -22,6 +24,26 @@ export type Crew = {
   leaderKey: PersonKey | null;
 };
 export type CrewPerson = { key: PersonKey; name: string; detail: string; phone: string | null; email: string | null };
+
+/** Phone as comparable digits, or null if it's too short. Same rule as phone_key() in the database. */
+export function phoneKey(phone: string | null | undefined): string | null {
+  const d = digitsOnly(phone);
+  if (d.length === 11 && d.startsWith("1")) return d.slice(1);
+  return d.length >= 7 ? d : null;
+}
+
+/** The teammate who already has this phone or email, and which of the two matched. */
+export function findTeammateWith<T extends { phone: string | null; email: string | null }>(
+  members: T[],
+  contact: { phone: string; email: string },
+): { member: T; field: "phone" | "email" } | null {
+  const phone = phoneKey(contact.phone);
+  const byPhone = phone && members.find((m) => phoneKey(m.phone) === phone);
+  if (byPhone) return { member: byPhone, field: "phone" };
+  const email = contact.email.toLowerCase();
+  const byEmail = email && members.find((m) => m.email?.toLowerCase() === email);
+  return byEmail ? { member: byEmail, field: "email" } : null;
+}
 
 /** Everyone who can be on a crew: the team, then people without a login. */
 export function crewPeople(

@@ -226,3 +226,37 @@ test("someone without a login can be on crews, lead one, and show on the job", a
   await expect(main(page).getByText("Nobody on this crew yet.")).toBeVisible();
   await expect(main(page).getByText("Wesley Worker")).toHaveCount(0);
 });
+
+test("a person without a login can't reuse a teammate's phone or email", async ({ page }) => {
+  const { email } = await signUpWithCompany(page, "Duplicates Co");
+  await page.goto("/team");
+  await main(page).getByRole("button", { name: /phone for Pat Roofer/ }).click();
+  await field(page, "Mobile phone").fill("(555) 222-3333");
+  await main(page).getByRole("button", { name: "Save phone" }).click();
+  await expect(main(page).getByRole("link", { name: "(555) 222-3333" })).toBeVisible();
+
+  await page.goto("/crews");
+  const add = main(page).getByRole("form", { name: "Add a person" });
+  const save = add.getByRole("button", { name: "Add person" });
+  await add.getByLabel("Name").fill("Wes Worker");
+  await add.getByLabel("Mobile phone").fill("+1 555.222.3333");
+  await save.click();
+  await expect(add.getByText("This phone number belongs to Pat Roofer, who is already on your team.")).toBeVisible();
+
+  await add.getByLabel("Mobile phone").fill("5552224444");
+  await add.getByLabel("Email").fill(email.toUpperCase());
+  await save.click();
+  await expect(add.getByText("This email belongs to Pat Roofer, who is already on your team.")).toBeVisible();
+
+  await add.getByLabel("Email").fill("");
+  await save.click();
+  const wes = main(page).getByRole("list", { name: "People without a login" }).getByRole("listitem", { name: "Wes Worker" });
+  await expect(wes.getByText("(555) 222-4444")).toBeVisible();
+
+  // Editing can't bring in a teammate's details either.
+  await wes.getByRole("button", { name: "Edit" }).click();
+  const edit = main(page).getByRole("form", { name: "Edit Wes Worker" });
+  await edit.getByLabel("Mobile phone").fill("5552223333");
+  await edit.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(edit.getByText(/This phone number belongs to Pat Roofer/)).toBeVisible();
+});
