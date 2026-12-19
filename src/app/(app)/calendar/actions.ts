@@ -4,8 +4,8 @@ import { z } from "zod";
 
 import { requireMembership } from "@/lib/auth/session";
 import { revalidateApp } from "@/lib/revalidate";
-import { addDays, bookingWarning, daysBetween, isDay, weekendWarning } from "@/lib/schedule/dates";
-import { canScheduleJobs } from "@/lib/schedule/queries";
+import { addDays, daysBetween, isDay, weekendWarning } from "@/lib/schedule/dates";
+import { canScheduleJobs, crewBookingWarnings, jobCrewIds } from "@/lib/schedule/queries";
 import { createClient } from "@/lib/supabase/server";
 import { inspectionSchema, visitSchema, type InspectionInput, type VisitInput } from "@/lib/validation/schedule";
 
@@ -22,26 +22,14 @@ async function schedulerCompany(...ids: string[]) {
   return (await canScheduleJobs(membership)) ? membership.companyId : null;
 }
 
-/** Weekend days, and other work this crew has then. */
+/** Weekend days, and other work the crew has then. With no crew picked, the job's crews are checked. */
 async function visitWarnings(
   companyId: string,
-  v: { crewId: string | null; start: string; end: string },
-  visitId?: string,
+  v: { jobId: string; crewId: string | null; start: string; end: string; visitId?: string },
 ): Promise<string[]> {
-  const warnings = [weekendWarning(v.start, v.end)].filter((w) => w !== null);
-  if (!v.crewId) return warnings;
-  const supabase = await createClient();
-  const [crew, bookings] = await Promise.all([
-    supabase.from("crews").select("name").eq("company_id", companyId).eq("id", v.crewId).maybeSingle(),
-    supabase.rpc("crew_bookings", {
-      p_crew_id: v.crewId,
-      p_start: v.start,
-      p_end: v.end,
-      ...(visitId ? { p_except_visit_id: visitId } : {}),
-    }),
-  ]);
-  if (bookings.error) throw new Error(`Could not check the crew's schedule: ${bookings.error.message}`);
-  return [...warnings, ...bookings.data.map((b) => bookingWarning(crew.data?.name ?? "This crew", b))];
+  const crewIds = v.crewId ? [v.crewId] : await jobCrewIds(companyId, v.jobId);
+  const weekend = weekendWarning(v.start, v.end);
+  return [...(weekend ? [weekend] : []), ...(await crewBookingWarnings(companyId, crewIds, v))];
 }
 
 /** Adds a work visit, or updates the one with this id. The database puts the crew on the job and moves a Signed job to Scheduled. */
@@ -59,7 +47,7 @@ export async function saveVisit(
   const end = parsed.data.endDate || start;
   const crewId = parsed.data.crewId || null;
   if (!confirmed) {
-    const warnings = await visitWarnings(companyId, { crewId, start, end }, visitId);
+    const warnings = await visitWarnings(companyId, { jobId, crewId, start, end, visitId });
     if (warnings.length) return { warnings };
   }
 
@@ -91,7 +79,7 @@ export async function moveVisit(visitId: string, startDate: string, confirmed = 
   const supabase = await createClient();
   const { data: visit } = await supabase
     .from("job_visits")
-    .select("crew_id, start_date, end_date")
+    .select("job_id, crew_id, start_date, end_date")
     .eq("company_id", companyId)
     .eq("id", visitId)
     .maybeSingle();
@@ -99,7 +87,13 @@ export async function moveVisit(visitId: string, startDate: string, confirmed = 
 
   const end = addDays(startDate, daysBetween(visit.start_date, visit.end_date));
   if (!confirmed) {
-    const warnings = await visitWarnings(companyId, { crewId: visit.crew_id, start: startDate, end }, visitId);
+    const warnings = await visitWarnings(companyId, {
+      jobId: visit.job_id,
+      crewId: visit.crew_id,
+      start: startDate,
+      end,
+      visitId,
+    });
     if (warnings.length) return { warnings };
   }
   const { data, error } = await supabase

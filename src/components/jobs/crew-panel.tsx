@@ -36,6 +36,14 @@ export function CrewPanel({
     });
   }
 
+  async function add(crewId: string) {
+    const result = await assignCrew(jobId, crewId);
+    if (!result || !("warnings" in result)) return result;
+    if (!window.confirm(`${result.warnings.join("\n")}\n\nAdd the crew anyway?`)) return;
+    const confirmed = await assignCrew(jobId, crewId, true);
+    return confirmed && "error" in confirmed ? confirmed : undefined;
+  }
+
   return (
     <div className="grid grid-cols-1 gap-3">
       {assigned.length === 0 ? (
@@ -89,7 +97,7 @@ export function CrewPanel({
             type="button"
             size="touch"
             disabled={!selected || pending}
-            onClick={() => run(() => assignCrew(jobId, selected))}
+            onClick={() => run(() => add(selected))}
           >
             Add crew
           </Button>

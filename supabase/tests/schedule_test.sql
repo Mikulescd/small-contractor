@@ -1,7 +1,7 @@
 -- Work visits, inspections and the "schedule jobs" switch (0020). Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(38);
 
 insert into auth.users (id, email, aud, role) values
   ('a1000000-0000-4000-a000-000000000001', 'sc-owner@test.local', 'authenticated', 'authenticated'),
@@ -109,6 +109,8 @@ select is((select count(*)::int from public.crew_bookings('af000000-0000-4000-a0
 -- Sales: view only, until switched on
 select pg_temp.as_user('3');
 select is((select count(*)::int from job_visits), 2, 'sales see the schedule');
+select is((select count(*)::int from public.crew_bookings('af000000-0000-4000-a000-000000000001', '2027-01-08', '2027-01-08')), 1,
+  'and can look up bookings, since they can put crews on jobs');
 with x as (delete from job_visits returning 1) select is(count(*)::int, 0, 'but can''t remove work') from x;
 reset role;
 update role_permissions set allowed = true where company_id = 'a0000000-0000-4000-a000-00000000000a' and role = 'sales' and permission = 'schedule_jobs';
@@ -128,6 +130,17 @@ select is((select crew_id from job_visits where id = 'ab000000-0000-4000-a000-00
 insert into job_visits (company_id, job_id, crew_id, start_date, end_date) values
   ('a0000000-0000-4000-a000-00000000000a', 'ae000000-0000-4000-a000-000000000003', 'af000000-0000-4000-a000-000000000001', '2027-02-01', '2027-02-01');
 select is((select count(*)::int from public.crew_bookings('af000000-0000-4000-a000-000000000001', '2027-02-01', '2027-02-01')), 0, 'lost jobs don''t count as bookings');
+
+-- A crew on a job counts as booked for that job's dates that have no crew picked
+insert into job_crews (job_id, crew_id, company_id)
+select v.id::uuid, 'af000000-0000-4000-a000-000000000001', 'a0000000-0000-4000-a000-00000000000a'
+from (values ('ae000000-0000-4000-a000-000000000001'), ('ae000000-0000-4000-a000-000000000002')) v(id);
+select is((select array_agg(job_title) from public.crew_bookings('af000000-0000-4000-a000-000000000001', '2027-01-05', '2027-01-06')),
+  array['Lead job', 'Signed job'], 'a job''s crew is booked for its dates without a crew');
+select is((select array_agg(job_title) from public.crew_bookings('af000000-0000-4000-a000-000000000001', '2027-01-05', '2027-01-06', null, 'ae000000-0000-4000-a000-000000000002')),
+  array['Signed job'], 'but not by the job being scheduled');
+update job_visits set crew_id = 'af000000-0000-4000-a000-000000000001' where id = 'ab000000-0000-4000-a000-000000000001';
+select is((select count(*)::int from public.crew_bookings('af000000-0000-4000-a000-000000000001', '2027-01-08', '2027-01-08')), 1, 'dates with the crew picked count once');
 
 -- Deleting a job deletes its schedule
 select lives_ok($$ delete from jobs where id in ('ae000000-0000-4000-a000-000000000001', 'ae000000-0000-4000-a000-000000000003') $$, 'a scheduled job can be deleted');

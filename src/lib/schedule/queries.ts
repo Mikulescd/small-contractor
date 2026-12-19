@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 
 import { isStaffRole } from "@/lib/auth/roles";
 import type { CurrentMembership } from "@/lib/auth/session";
-import { todayIn } from "@/lib/schedule/dates";
+import { bookingWarning, todayIn } from "@/lib/schedule/dates";
 import { hasPermission } from "@/lib/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -84,6 +84,45 @@ export async function listSchedule(companyId: string, from: string, to: string) 
 export type Schedule = Awaited<ReturnType<typeof listSchedule>>;
 export type ScheduledVisit = Schedule["visits"][number];
 export type ScheduledInspection = Schedule["inspections"][number];
+
+/** Crews listed on a job. They count as booked for its work dates that have no crew picked. */
+export async function jobCrewIds(companyId: string, jobId: string): Promise<string[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("job_crews").select("crew_id").eq("company_id", companyId).eq("job_id", jobId);
+  if (error) throw new Error(`Could not load the job's crews: ${error.message}`);
+  return data.map((c) => c.crew_id);
+}
+
+/** Sentences for other work these crews already have in this range. */
+export async function crewBookingWarnings(
+  companyId: string,
+  crewIds: string[],
+  range: { jobId: string; start: string; end: string; visitId?: string },
+): Promise<string[]> {
+  if (crewIds.length === 0) return [];
+  const supabase = await createClient();
+  const { data: crews, error } = await supabase
+    .from("crews")
+    .select("id, name")
+    .eq("company_id", companyId)
+    .in("id", crewIds)
+    .order("name");
+  if (error) throw new Error(`Could not check the crew's schedule: ${error.message}`);
+  const warnings = await Promise.all(
+    crews.map(async (crew) => {
+      const { data, error } = await supabase.rpc("crew_bookings", {
+        p_crew_id: crew.id,
+        p_start: range.start,
+        p_end: range.end,
+        p_job_id: range.jobId,
+        ...(range.visitId ? { p_except_visit_id: range.visitId } : {}),
+      });
+      if (error) throw new Error(`Could not check the crew's schedule: ${error.message}`);
+      return data.map((b) => bookingWarning(crew.name, b));
+    }),
+  );
+  return warnings.flat();
+}
 
 /** Signed (or Scheduled) jobs with no work dates, oldest first. */
 export async function listJobsNeedingDates(companyId: string) {

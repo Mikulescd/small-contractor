@@ -597,7 +597,7 @@ isOneToOne: false
 { Args: { "p_full_name"?: string,"p_name": string }; Returns: string
                            },
 "crew_bookings":
-{ Args: { "p_crew_id": string,"p_end": string,"p_except_visit_id"?: string,"p_start": string }; Returns: {
+{ Args: { "p_crew_id": string,"p_end": string,"p_except_visit_id"?: string,"p_job_id"?: string,"p_start": string }; Returns: {
               "end_date": string,"job_title": string,"start_date": string
             }[]
                            },

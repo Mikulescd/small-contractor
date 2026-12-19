@@ -8,6 +8,7 @@ import { FILE_BUCKET } from "@/lib/files/rules";
 import { defaultJobTitle } from "@/lib/jobs/constants";
 import { parseMoneyToCents } from "@/lib/money";
 import { revalidateApp } from "@/lib/revalidate";
+import { companyToday, crewBookingWarnings } from "@/lib/schedule/queries";
 import { createClient } from "@/lib/supabase/server";
 import { jobSchema, moveStageSchema, noteSchema, type JobInput, type NoteInput } from "@/lib/validation/job";
 import { nullIfEmpty } from "@/lib/validation/contact";
@@ -228,15 +229,39 @@ export async function unassignUser(jobId: string, userId: string): Promise<Actio
   revalidateApp();
 }
 
-/** Everyone on the crew can see the job. The database refuses retired crews. */
-export async function assignCrew(jobId: string, crewId: string): Promise<ActionResult> {
+/**
+ * Everyone on the crew can see the job. The database refuses retired crews. Returns `warnings`,
+ * without saving, if the crew has other work on this job's dates; call again with `confirmed`.
+ */
+export async function assignCrew(
+  jobId: string,
+  crewId: string,
+  confirmed = false,
+): Promise<{ error: string } | { warnings: string[] } | undefined> {
   const me = await requireMembership();
   if (!isStaffRole(me.membership.role)) return NOT_ALLOWED;
+  const companyId = me.membership.companyId;
 
   const supabase = await createClient();
+  if (!confirmed) {
+    // Dates with a crew picked belong to that crew, so only the ones without matter.
+    const { data: visits, error } = await supabase
+      .from("job_visits")
+      .select("start_date, end_date")
+      .eq("company_id", companyId)
+      .eq("job_id", jobId)
+      .is("crew_id", null)
+      .gte("end_date", await companyToday(companyId));
+    if (error) return { error: "Couldn't add the crew. Please try again." };
+    const found = await Promise.all(
+      visits.map((v) => crewBookingWarnings(companyId, [crewId], { jobId, start: v.start_date, end: v.end_date })),
+    );
+    const warnings = [...new Set(found.flat())];
+    if (warnings.length) return { warnings };
+  }
   const { error } = await supabase
     .from("job_crews")
-    .insert({ company_id: me.membership.companyId, job_id: jobId, crew_id: crewId });
+    .insert({ company_id: companyId, job_id: jobId, crew_id: crewId });
   // 23505 = already on the job; treat as success.
   if (error && error.code !== "23505") return { error: "Couldn't add the crew. Please try again." };
 

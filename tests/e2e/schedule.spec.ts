@@ -189,6 +189,61 @@ test("a signed job waits under Needs dates; picking dates moves it to Scheduled"
   await expect(main(page).getByRole("list", { name: "Timeline" }).getByText(/Moved from Signed to Scheduled/)).toBeVisible();
 });
 
+test("a crew listed on a job counts as booked for its dates without a crew", async ({ page }) => {
+  await signUpWithCompany(page, "Gap Co");
+  await page.goto("/crews");
+  await addCrew(page, "Crew A");
+  const addDates = async () => {
+    await schedule(page).getByRole("button", { name: "Add work dates" }).click();
+    const form = schedule(page).getByRole("form", { name: "Add work dates" });
+    await form.getByLabel("Start date").fill(tuesday);
+    await form.getByLabel("Crew", { exact: true }).selectOption({ label: "No crew yet" });
+    await form.getByRole("button", { name: "Save dates" }).click();
+    return form;
+  };
+  const addCrewToJob = async () => {
+    await main(page).getByRole("combobox", { name: "Assign a crew" }).selectOption({ label: "Crew A" });
+    await main(page).getByRole("button", { name: "Add crew" }).click();
+  };
+  const onJob = main(page).getByRole("list", { name: "Crews on this job" });
+  const saved = schedule(page).getByRole("listitem", { name: formatDay(tuesday) });
+
+  // First job: dates without a crew, then the crew under Crews. Nothing to clash with.
+  await newJob(page, "Dee", "1 Main St");
+  await addDates();
+  await expect(saved).toBeVisible();
+  await addCrewToJob();
+  await expect(onJob.getByText("Crew A")).toBeVisible();
+
+  // Second job, same day: adding the crew warns, and cancelling doesn't add it.
+  const secondUrl = await newJob(page, "Finn", "2 Side St");
+  await addDates();
+  await expect(saved).toBeVisible();
+  const messages: string[] = [];
+  page.once("dialog", (d) => {
+    messages.push(d.message());
+    void d.dismiss();
+  });
+  await addCrewToJob();
+  await expect.poll(() => messages.length).toBe(1);
+  expect(messages[0]).toMatch(new RegExp(`Crew A is already booked ${formatDay(tuesday)} on .*1 Main St`));
+  await page.goto(secondUrl);
+  await expect(main(page).getByText("No crew on this job yet.")).toBeVisible();
+  page.once("dialog", (d) => void d.accept());
+  await addCrewToJob();
+  await expect(onJob.getByText("Crew A")).toBeVisible();
+
+  // Third job with the crew on it already: dates without a crew warn about both other jobs.
+  await newJob(page, "Gus", "3 Far St");
+  await addCrewToJob(); // no dates yet, so no warning
+  await expect(onJob.getByText("Crew A")).toBeVisible();
+  const form = await addDates();
+  await expect(form.getByText(/Crew A is already booked .*1 Main St/)).toBeVisible();
+  await expect(form.getByText(/Crew A is already booked .*2 Side St/)).toBeVisible();
+  await form.getByRole("button", { name: "Save anyway" }).click();
+  await expect(saved).toBeVisible();
+});
+
 test("the owner decides who schedules", async ({ page }) => {
   await signUpWithCompany(page, "Switch Co");
   await page.goto("/settings");
