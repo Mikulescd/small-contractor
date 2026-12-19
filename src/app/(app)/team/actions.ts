@@ -49,6 +49,7 @@ export async function createInvite(input: InviteInput): Promise<InviteLinkResult
     {
       company_id: me.membership.companyId,
       email: parsed.data.email,
+      phone: parsed.data.phone || null,
       role: parsed.data.role,
       token_hash: hash,
       expires_at: newExpiry(),
@@ -59,6 +60,54 @@ export async function createInvite(input: InviteInput): Promise<InviteLinkResult
 
   revalidateApp();
   return { link: inviteUrl(await requestOrigin(), token), email: parsed.data.email };
+}
+
+/**
+ * Invites someone who's on crews without a login, using the email on their entry. When they join,
+ * their login takes the entry's place (accept_invitation, migration 0018).
+ */
+export async function inviteCrewWorker(workerId: string): Promise<InviteLinkResult> {
+  const me = await requireTeamAdmin();
+  if (!me || !z.uuid().safeParse(workerId).success) return NOT_ALLOWED;
+  const companyId = me.membership.companyId;
+
+  const supabase = await createClient();
+  const { data: worker } = await supabase
+    .from("crew_workers")
+    .select("email")
+    .eq("company_id", companyId)
+    .eq("id", workerId)
+    .maybeSingle();
+  if (!worker) return { error: "That person is no longer in the list." };
+  if (!worker.email) return { error: "Add their email first." };
+  const email = worker.email.toLowerCase();
+
+  const { token, hash } = newInviteToken();
+  const values = { token_hash: hash, expires_at: newExpiry(), crew_worker_id: workerId };
+  // An open invite for this email keeps its role; it just gets a new link.
+  const { data: updated, error: updateError } = await supabase
+    .from("invitations")
+    .update(values)
+    .eq("company_id", companyId)
+    .eq("email", email)
+    .select("id");
+  if (updateError) return { error: inviteErrorMessage(updateError) };
+  if (!updated.length) {
+    const { error } = await supabase
+      .from("invitations")
+      .insert({ ...values, company_id: companyId, email, role: "crew" });
+    if (error) return { error: inviteErrorMessage(error) };
+  }
+  // If their email was corrected after an earlier invite, that link shouldn't work anymore.
+  await supabase
+    .from("invitations")
+    .delete()
+    .eq("company_id", companyId)
+    .eq("crew_worker_id", workerId)
+    .neq("email", email);
+
+  revalidateApp();
+  return { link: inviteUrl(await requestOrigin(), token), email };
 }
 
 /** Replaces an invite's link (the old one stops working) and gives it 7 more days. */

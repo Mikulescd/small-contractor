@@ -4,13 +4,14 @@ import { changeRoleSchema, inviteSchema, memberPhoneSchema } from "./team";
 
 describe("inviteSchema", () => {
   it("normalizes the email (the database stores it lowercase)", () => {
-    expect(inviteSchema.parse({ email: "  Pat.Crew@Example.COM ", role: "crew" })).toEqual({
+    expect(inviteSchema.parse({ email: "  Pat.Crew@Example.COM ", phone: "", role: "crew" })).toEqual({
       email: "pat.crew@example.com",
+      phone: "",
       role: "crew",
     });
   });
   it("rejects a bad email and an unknown role", () => {
-    const r = inviteSchema.safeParse({ email: "nope", role: "boss" });
+    const r = inviteSchema.safeParse({ email: "nope", phone: "", role: "boss" });
     expect(r.error?.issues.map((i) => i.path[0])).toEqual(["email", "role"]);
   });
 });

@@ -3,19 +3,23 @@ import { CrewCard } from "@/components/crews/crew-card";
 import { CrewNameForm } from "@/components/crews/crew-name-form";
 import { WorkerForm } from "@/components/crews/worker-form";
 import { WorkerRow } from "@/components/crews/worker-row";
+import { isAdminRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { canManageCrews, listCrewPeople, listCrews } from "@/lib/crews/queries";
 import { getCrewSettings } from "@/lib/settings/queries";
+import { listInvites } from "@/lib/team/queries";
 
 export const metadata = { title: "Crews · ContractorCRM" };
 
 export default async function CrewsPage() {
   const me = await requireMembership();
-  const [crews, { people, workers }, canManage, { workerLeadersAllowed }] = await Promise.all([
+  const canInvite = isAdminRole(me.membership.role);
+  const [crews, { people, workers }, canManage, { workerLeadersAllowed }, invites] = await Promise.all([
     listCrews(me.membership.companyId),
     listCrewPeople(me.membership.companyId),
     canManageCrews(me.membership),
     getCrewSettings(me.membership.companyId),
+    canInvite ? listInvites(me.membership.companyId) : [],
   ]);
   const active = crews.filter((c) => !c.retired);
   const retired = crews.filter((c) => c.retired);
@@ -73,7 +77,12 @@ export default async function CrewsPage() {
             {workers.length > 0 ? (
               <ul className="grid gap-3" aria-label="People without a login">
                 {workers.map((w) => (
-                  <WorkerRow key={w.id} worker={w} />
+                  <WorkerRow
+                    key={w.id}
+                    worker={w}
+                    canInvite={canInvite}
+                    invited={invites.some((i) => i.replaces?.matches === 1 && i.replaces.workerId === w.id && !i.expired)}
+                  />
                 ))}
               </ul>
             ) : null}

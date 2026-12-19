@@ -20,7 +20,7 @@ export function InviteForm({ roles }: { roles: UserRole[] }) {
   const [created, setCreated] = useState<{ link: string; email: string } | null>(null);
   const form = useForm<InviteInput>({
     resolver: zodResolver(inviteSchema),
-    defaultValues: { email: "", role: "crew" },
+    defaultValues: { email: "", phone: "", role: "crew" },
   });
   const { errors, isSubmitting } = form.formState;
 
@@ -41,7 +41,7 @@ export function InviteForm({ roles }: { roles: UserRole[] }) {
           size="touch"
           onClick={() => {
             setCreated(null);
-            form.reset({ email: "", role: form.getValues("role") });
+            form.reset({ email: "", phone: "", role: form.getValues("role") });
           }}
         >
           Invite someone else
@@ -60,6 +60,15 @@ export function InviteForm({ roles }: { roles: UserRole[] }) {
         inputMode="email"
         error={errors.email?.message}
         {...form.register("email")}
+      />
+      <FormField
+        id="invitePhone"
+        label="Their mobile phone (optional)"
+        type="tel"
+        autoComplete="off"
+        inputMode="tel"
+        error={errors.phone?.message}
+        {...form.register("phone")}
       />
       <SelectField id="inviteRole" label="Role" error={errors.role?.message} {...form.register("role")}>
         {roles.map((r) => (

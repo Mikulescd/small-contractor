@@ -59,6 +59,13 @@ function InviteRow({ invite }: { invite: PendingInvite }) {
             </>
           )}
         </p>
+        {invite.replaces ? (
+          <p className="mt-1 text-sm break-words">
+            {invite.replaces.matches === 1
+              ? `When they join, their login replaces ${invite.replaces.name} (no login) on your crews.`
+              : "More than one person without a login has this email or phone, so nobody will be swapped. Use “Invite to log in” on the right person under Crews."}
+          </p>
+        ) : null}
       </div>
       {link ? <InviteLinkBox link={link} email={invite.email} /> : null}
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}

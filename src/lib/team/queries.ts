@@ -18,6 +18,8 @@ export type PendingInvite = {
   role: UserRole;
   expiresAt: string;
   expired: boolean;
+  /** Whose no-login crew entry this replaces. `matches` > 1 means it's unclear, so nobody's. */
+  replaces: { workerId: string; name: string; matches: number } | null;
 };
 
 const ROLE_ORDER: Record<UserRole, number> = { owner: 0, admin: 1, office: 2, sales: 3, crew: 4 };
@@ -38,18 +40,26 @@ export async function listTeam(companyId: string): Promise<TeamMember[]> {
 /** Open invitations (owners/admins only; RLS returns nothing to anyone else). */
 export async function listInvites(companyId: string): Promise<PendingInvite[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("invitations")
-    .select("id, email, role, expires_at")
-    .eq("company_id", companyId)
-    .order("created_at", { ascending: false });
+  const [{ data, error }, replaced] = await Promise.all([
+    supabase
+      .from("invitations")
+      .select("id, email, role, expires_at")
+      .eq("company_id", companyId)
+      .order("created_at", { ascending: false }),
+    supabase.rpc("invite_crew_workers", { p_company_id: companyId }),
+  ]);
   if (error) throw new Error(`Could not load invites: ${error.message}`);
+  if (replaced.error) throw new Error(`Could not load invites: ${replaced.error.message}`);
   const now = Date.now();
+  const byInvite = new Map(
+    replaced.data.map((r) => [r.invitation_id, { workerId: r.crew_worker_id, name: r.worker_name, matches: r.matches }]),
+  );
   return data.map((i) => ({
     id: i.id,
     email: i.email,
     role: i.role,
     expiresAt: i.expires_at,
     expired: new Date(i.expires_at).getTime() < now,
+    replaces: byInvite.get(i.id) ?? null,
   }));
 }

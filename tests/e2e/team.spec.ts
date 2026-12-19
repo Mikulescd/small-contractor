@@ -209,3 +209,62 @@ test("phone numbers: the owner sets anyone's, crew set only their own", async ({
   await expect(theirs.getByRole("button", { name: "Add phone for Riley Crew" })).toBeVisible();
   await crew.ctx.close();
 });
+
+test("people without a login become team members: by button, and by matching phone", async ({ page, browser }) => {
+  test.slow(); // three people
+  await signUpWithCompany(page, "Convert Roofing");
+  const wesEmail = uniqueEmail("wes");
+  await page.goto("/crews");
+  await field(page, "Crew name").fill("Crew A");
+  await page.getByRole("button", { name: "Add crew" }).click();
+  const card = main(page).getByRole("listitem", { name: "Crew A", exact: true });
+  const add = main(page).getByRole("form", { name: "Add a person" });
+  const addPerson = async (name: string, phone: string, email: string) => {
+    await add.getByLabel("Name").fill(name);
+    await add.getByLabel("Mobile phone").fill(phone);
+    await add.getByLabel("Email").fill(email);
+    await add.getByRole("button", { name: "Add person" }).click();
+    await card.getByLabel("Add someone").selectOption({ label: `${name} (No login)` });
+    await expect(card.getByRole("list").getByText(name)).toBeVisible();
+  };
+  await addPerson("Wes Worker", "5551234567", wesEmail);
+  await addPerson("Pia Phone", "(555) 222-3333", "");
+
+  const join = async (link: string, name: string) => {
+    const p = await newPage(browser);
+    await p.page.goto(link);
+    await p.page.getByRole("link", { name: "Create account" }).click();
+    await signUp(p.page, name);
+    await p.page.getByRole("button", { name: "Join Convert Roofing" }).click();
+    await expect(p.page).toHaveURL(/\/jobs$/);
+    await p.ctx.close();
+  };
+
+  // Button on their entry. Pia has no email yet, so she can't be invited this way.
+  const people = main(page).getByRole("list", { name: "People without a login" });
+  await expect(people.getByText("To invite them to log in, add their email first.")).toHaveCount(1);
+  const wes = people.getByRole("listitem", { name: "Wes Worker" });
+  await wes.getByRole("button", { name: "Invite to log in" }).click();
+  await expect(wes.getByLabel("Invite link")).toHaveValue(/\/invite\//);
+  await expect(wes.getByText(/^Invited\./)).toBeVisible();
+  await join(await wes.getByLabel("Invite link").inputValue(), "W. Signup");
+
+  // A normal invite whose phone matches Pia's entry.
+  await page.goto("/team");
+  const piaEmail = uniqueEmail("pia");
+  await field(page, "Their mobile phone (optional)").fill("+1 555.222.3333");
+  const link = await invite(page, piaEmail, "crew");
+  await expect(main(page).getByText("When they join, their login replaces Pia Phone (no login) on your crews.")).toBeVisible();
+  await join(link, "Pia Signup");
+
+  // Both are team members now, under the same names, still on the crew, and listed once.
+  await page.reload();
+  const members = main(page).getByRole("list", { name: "Team members" });
+  await expect(members.getByText("Wes Worker")).toBeVisible();
+  await expect(members.getByText("Pia Phone")).toBeVisible();
+  await expect(members.getByRole("link", { name: "(555) 123-4567" })).toBeVisible();
+  await page.goto("/crews");
+  await expect(card.getByRole("list").getByRole("listitem")).toHaveCount(2);
+  await expect(people).toHaveCount(0);
+  await expect(card.getByText("People without a login can't be the leader")).toHaveCount(0);
+});

@@ -30,7 +30,8 @@ export default async function TeamPage() {
                 Invite someone
               </h2>
               <p className="text-sm text-muted-foreground">
-                You&apos;ll get a link to text or email them. They sign up with that email and join your company.
+                You&apos;ll get a link to text or email them. They sign up with that email and join your company. If the
+                email or phone matches someone on your crews without a login, their login takes that person&apos;s place.
               </p>
             </div>
             <InviteForm roles={assignableRoles(role)} />
