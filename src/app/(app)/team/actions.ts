@@ -11,7 +11,14 @@ import { createEmailLinkClient, emailLinkTarget } from "@/lib/supabase/email-lin
 import { createClient } from "@/lib/supabase/server";
 import { inviteErrorMessage } from "@/lib/team/errors";
 import { inviteUrl, newInviteToken } from "@/lib/team/tokens";
-import { changeRoleSchema, inviteSchema, type ChangeRoleInput, type InviteInput } from "@/lib/validation/team";
+import {
+  changeRoleSchema,
+  inviteSchema,
+  memberPhoneSchema,
+  type ChangeRoleInput,
+  type InviteInput,
+  type MemberPhoneInput,
+} from "@/lib/validation/team";
 
 export type TeamActionResult = { error: string } | undefined;
 export type InviteLinkResult = { error: string } | { link: string; email: string };
@@ -124,6 +131,34 @@ export async function changeMemberRole(input: ChangeRoleInput): Promise<TeamActi
     .eq("company_id", ctx.me.membership.companyId)
     .eq("id", ctx.member.id);
   if (error) return { error: memberErrorMessage(error) };
+  revalidateApp();
+}
+
+/** My own number, or someone I manage (RLS allows the same people). Blank removes it. */
+export async function saveMemberPhone(membershipId: string, input: MemberPhoneInput): Promise<TeamActionResult> {
+  const me = await requireMembership();
+  const parsed = memberPhoneSchema.safeParse(input);
+  if (!z.uuid().safeParse(membershipId).success) return NOT_ALLOWED;
+  if (!parsed.success) return { error: "Check the phone number." };
+
+  const supabase = await createClient();
+  const { data: member } = await supabase
+    .from("memberships")
+    .select("user_id, role")
+    .eq("company_id", me.membership.companyId)
+    .eq("id", membershipId)
+    .maybeSingle();
+  if (!member) return NOT_ALLOWED;
+  const isSelf = member.user_id === me.id;
+  if (!isSelf && !canManageMember(me.membership.role, member.role, false)) return NOT_ALLOWED;
+
+  const { data, error } = await supabase
+    .from("memberships")
+    .update({ phone: parsed.data.phone || null })
+    .eq("company_id", me.membership.companyId)
+    .eq("id", membershipId)
+    .select("id");
+  if (error || !data.length) return { error: "Couldn't save. Please try again." };
   revalidateApp();
 }
 

@@ -10,6 +10,8 @@ import { assignableRoles, canManageMember, ROLE_LABELS } from "@/lib/auth/roles"
 import type { UserRole } from "@/lib/auth/types";
 import type { TeamMember } from "@/lib/team/queries";
 
+import { MemberPhone } from "./member-phone";
+
 type Props = { members: TeamMember[]; myRole: UserRole; myUserId: string; canResetPasswords: boolean };
 
 export function MemberList({ members, myRole, myUserId, canResetPasswords }: Props) {
@@ -81,6 +83,7 @@ function MemberRow({ member, myRole, isSelf, canResetPassword }: RowProps) {
         </div>
         {manageable ? null : <span className="shrink-0 text-sm text-muted-foreground">{ROLE_LABELS[member.role]}</span>}
       </div>
+      <MemberPhone membershipId={member.id} name={name} phone={member.phone} canEdit={isSelf || manageable} />
       {manageable ? (
         <div className="grid grid-cols-[1fr_auto] gap-2">
           <select

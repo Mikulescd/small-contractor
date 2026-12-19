@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { addCrewMember } from "./admin";
 import { PASSWORD, field, signUpWithCompany, uniqueEmail } from "./helpers";
 
 const main = (page: Page) => page.getByRole("main");
@@ -168,4 +169,43 @@ test("only owners and admins see team management", async ({ page, browser }) => 
   await expect(main(office.page).getByRole("combobox")).toHaveCount(0);
   await expect(main(office.page).getByRole("button", { name: "Remove" })).toHaveCount(0);
   await office.ctx.close();
+});
+
+test("phone numbers: the owner sets anyone's, crew set only their own", async ({ page, browser }) => {
+  const { email: ownerEmail } = await signUpWithCompany(page, "Phone Roofing");
+  const riley = await addCrewMember(ownerEmail, "Riley Crew");
+  await page.goto("/team");
+  const members = main(page).getByRole("list", { name: "Team members" });
+  await members.getByRole("button", { name: "Add phone for Riley Crew" }).click();
+  await field(page, "Mobile phone").fill("123");
+  await page.getByRole("button", { name: "Save phone" }).click();
+  await expect(members.getByText(/at least 7 digits/)).toBeVisible();
+  await field(page, "Mobile phone").fill("5551234567");
+  await page.getByRole("button", { name: "Save phone" }).click();
+  await expect(members.getByRole("link", { name: "(555) 123-4567" })).toHaveAttribute("href", "tel:5551234567");
+
+  // It shows on their crew too.
+  await page.goto("/crews");
+  await field(page, "Crew name").fill("Crew A");
+  await page.getByRole("button", { name: "Add crew" }).click();
+  const card = main(page).getByRole("listitem", { name: "Crew A", exact: true });
+  await card.getByLabel("Add someone").selectOption({ label: "Riley Crew (Crew)" });
+  await expect(card.getByRole("link", { name: "(555) 123-4567" })).toBeVisible();
+
+  // Riley can change their own number but not the owner's.
+  const crew = await newPage(browser);
+  await crew.page.goto("/login");
+  await field(crew.page, "Email").fill(riley.email);
+  await field(crew.page, "Password").fill(PASSWORD);
+  await crew.page.getByRole("button", { name: "Log in" }).click();
+  await expect(crew.page).toHaveURL(/\/jobs$/);
+  await crew.page.goto("/team");
+  const theirs = main(crew.page).getByRole("list", { name: "Team members" });
+  await expect(theirs.getByRole("button", { name: /phone for/ })).toHaveCount(1);
+  await theirs.getByRole("button", { name: "Edit phone for Riley Crew" }).click();
+  await field(crew.page, "Mobile phone").fill("");
+  await crew.page.getByRole("button", { name: "Save phone" }).click();
+  await expect(theirs.getByText("No phone number")).toBeVisible();
+  await expect(theirs.getByRole("button", { name: "Add phone for Riley Crew" })).toBeVisible();
+  await crew.ctx.close();
 });

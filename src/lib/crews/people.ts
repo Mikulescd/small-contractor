@@ -25,11 +25,11 @@ export type CrewPerson = { key: PersonKey; name: string; detail: string; phone: 
 
 /** Everyone who can be on a crew: the team, then people without a login. */
 export function crewPeople(
-  members: { userId: string; name: string; roleLabel: string }[],
+  members: { userId: string; name: string; roleLabel: string; phone: string | null }[],
   workers: CrewWorker[],
 ): CrewPerson[] {
   return [
-    ...members.map((m) => ({ key: `user:${m.userId}` as const, name: m.name, detail: m.roleLabel, phone: null, email: null })),
+    ...members.map((m) => ({ key: `user:${m.userId}` as const, name: m.name, detail: m.roleLabel, phone: m.phone, email: null })),
     ...workers.map((w) => ({ key: `worker:${w.id}` as const, name: w.name, detail: "No login", phone: w.phone, email: w.email })),
   ];
 }

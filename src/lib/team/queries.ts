@@ -8,6 +8,7 @@ export type TeamMember = {
   userId: string;
   fullName: string | null;
   email: string | null;
+  phone: string | null;
   role: UserRole;
 };
 
@@ -25,12 +26,12 @@ export async function listTeam(companyId: string): Promise<TeamMember[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("memberships")
-    .select("id, user_id, full_name, email, role")
+    .select("id, user_id, full_name, email, phone, role")
     .eq("company_id", companyId)
     .order("created_at");
   if (error) throw new Error(`Could not load team: ${error.message}`);
   return data
-    .map((m) => ({ id: m.id, userId: m.user_id, fullName: m.full_name, email: m.email, role: m.role }))
+    .map((m) => ({ id: m.id, userId: m.user_id, fullName: m.full_name, email: m.email, phone: m.phone, role: m.role }))
     .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { changeRoleSchema, inviteSchema } from "./team";
+import { changeRoleSchema, inviteSchema, memberPhoneSchema } from "./team";
 
 describe("inviteSchema", () => {
   it("normalizes the email (the database stores it lowercase)", () => {
@@ -18,5 +18,13 @@ describe("inviteSchema", () => {
 describe("changeRoleSchema", () => {
   it("needs a membership id", () => {
     expect(changeRoleSchema.safeParse({ membershipId: "x", role: "sales" }).success).toBe(false);
+  });
+});
+
+describe("memberPhoneSchema", () => {
+  it("accepts a number or blank, not something too short to call", () => {
+    expect(memberPhoneSchema.parse({ phone: " 555 123 4567 " })).toEqual({ phone: "555 123 4567" });
+    expect(memberPhoneSchema.safeParse({ phone: "" }).success).toBe(true);
+    expect(memberPhoneSchema.safeParse({ phone: "123" }).success).toBe(false);
   });
 });

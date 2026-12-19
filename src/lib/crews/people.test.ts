@@ -17,11 +17,11 @@ describe("parsePersonKey", () => {
 describe("crewPeople", () => {
   it("lists the team first, then people without a login", () => {
     const people = crewPeople(
-      [{ userId: "u", name: "Riley", roleLabel: "Crew" }],
+      [{ userId: "u", name: "Riley", roleLabel: "Crew", phone: "5559990000" }],
       [{ id: "w", name: "Wes", phone: "5551234567", email: null }],
     );
     expect(people.map((p) => [p.key, p.detail, p.phone])).toEqual([
-      ["user:u", "Crew", null],
+      ["user:u", "Crew", "5559990000"],
       ["worker:w", "No login", "5551234567"],
     ]);
   });

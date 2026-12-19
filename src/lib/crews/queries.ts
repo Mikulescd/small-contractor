@@ -66,7 +66,7 @@ export async function listCrewPeople(companyId: string) {
   return {
     workers,
     people: crewPeople(
-      members.map((m) => ({ userId: m.userId, name: m.name, roleLabel: ROLE_LABELS[m.role] })),
+      members.map((m) => ({ userId: m.userId, name: m.name, roleLabel: ROLE_LABELS[m.role], phone: m.phone })),
       workers,
     ),
   };

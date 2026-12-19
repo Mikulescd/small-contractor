@@ -55,11 +55,11 @@ export async function listMembers() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("memberships")
-    .select("user_id, full_name, role")
+    .select("user_id, full_name, role, phone")
     .eq("company_id", membership.companyId)
     .order("full_name");
   if (error) throw new Error(`Could not load team: ${error.message}`);
-  return data.map((m) => ({ userId: m.user_id, name: m.full_name ?? "Unnamed member", role: m.role }));
+  return data.map((m) => ({ userId: m.user_id, name: m.full_name ?? "Unnamed member", role: m.role, phone: m.phone }));
 }
 
 const JOB_CARD_COLUMNS =

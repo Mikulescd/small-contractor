@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ROLES } from "@/lib/auth/roles";
 import type { UserRole } from "@/lib/auth/types";
+import { phone } from "@/lib/validation/contact";
 
 const role = z.enum(ROLES as [UserRole, ...UserRole[]], { error: "Pick a role" });
 
@@ -16,3 +17,7 @@ export const changeRoleSchema = z.object({
   role,
 });
 export type ChangeRoleInput = z.infer<typeof changeRoleSchema>;
+
+/** Blank removes the number. */
+export const memberPhoneSchema = z.object({ phone });
+export type MemberPhoneInput = z.infer<typeof memberPhoneSchema>;
