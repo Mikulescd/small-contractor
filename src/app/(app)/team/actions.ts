@@ -10,6 +10,7 @@ import { hasPermission } from "@/lib/settings/queries";
 import { createEmailLinkClient, emailLinkTarget } from "@/lib/supabase/email-links";
 import { createClient } from "@/lib/supabase/server";
 import { inviteErrorMessage } from "@/lib/team/errors";
+import { teammateConflict } from "@/lib/team/queries";
 import { inviteUrl, newInviteToken } from "@/lib/team/tokens";
 import {
   changeRoleSchema,
@@ -21,7 +22,7 @@ import {
 } from "@/lib/validation/team";
 
 export type TeamActionResult = { error: string } | undefined;
-export type InviteLinkResult = { error: string } | { link: string; email: string };
+export type InviteLinkResult = { error: string; field?: "phone" | "email" } | { link: string; email: string };
 
 const NOT_ALLOWED = { error: "You don't have permission to do that." };
 const INVITE_DAYS = 7;
@@ -42,6 +43,8 @@ export async function createInvite(input: InviteInput): Promise<InviteLinkResult
   const parsed = inviteSchema.safeParse(input);
   if (!parsed.success) return { error: "Check the highlighted fields." };
   if (!assignableRoles(me.membership.role).includes(parsed.data.role)) return NOT_ALLOWED;
+  const taken = await teammateConflict(me.membership.companyId, parsed.data);
+  if (taken) return taken;
 
   const { token, hash } = newInviteToken();
   const supabase = await createClient();
@@ -74,13 +77,15 @@ export async function inviteCrewWorker(workerId: string): Promise<InviteLinkResu
   const supabase = await createClient();
   const { data: worker } = await supabase
     .from("crew_workers")
-    .select("email")
+    .select("email, phone")
     .eq("company_id", companyId)
     .eq("id", workerId)
     .maybeSingle();
   if (!worker) return { error: "That person is no longer in the list." };
   if (!worker.email) return { error: "Add their email first." };
   const email = worker.email.toLowerCase();
+  const taken = await teammateConflict(companyId, { phone: worker.phone ?? "", email });
+  if (taken) return { error: `${taken.error} Edit this entry first.` };
 
   const { token, hash } = newInviteToken();
   const values = { token_hash: hash, expires_at: newExpiry(), crew_worker_id: workerId };
@@ -207,6 +212,11 @@ export async function saveMemberPhone(membershipId: string, input: MemberPhoneIn
     .eq("company_id", me.membership.companyId)
     .eq("id", membershipId)
     .select("id");
+  // TM409 = memberships_phone_guard: a teammate has this number.
+  if (error?.code === "TM409") {
+    const taken = await teammateConflict(me.membership.companyId, { phone: parsed.data.phone, email: "" }, membershipId);
+    return { error: taken?.error ?? "Someone on your team already has this phone number." };
+  }
   if (error || !data.length) return { error: "Couldn't save. Please try again." };
   revalidateApp();
 }

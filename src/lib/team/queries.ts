@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { UserRole } from "@/lib/auth/types";
+import { findTeammateWith } from "@/lib/crews/people";
 import { createClient } from "@/lib/supabase/server";
 
 export type TeamMember = {
@@ -35,6 +36,23 @@ export async function listTeam(companyId: string): Promise<TeamMember[]> {
   return data
     .map((m) => ({ id: m.id, userId: m.user_id, fullName: m.full_name, email: m.email, phone: m.phone, role: m.role }))
     .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
+}
+
+/** Why this phone or email can't be used: a teammate has it. Null when it's free. */
+export async function teammateConflict(
+  companyId: string,
+  contact: { phone: string; email: string },
+  exceptMembershipId?: string,
+): Promise<{ error: string; field: "phone" | "email" } | null> {
+  const team = await listTeam(companyId);
+  const taken = findTeammateWith(
+    team.filter((m) => m.id !== exceptMembershipId),
+    contact,
+  );
+  if (!taken) return null;
+  const who = taken.member.fullName || taken.member.email || "someone";
+  const what = taken.field === "phone" ? "phone number" : "email";
+  return { field: taken.field, error: `This ${what} belongs to ${who}, who is already on your team.` };
 }
 
 /** Open invitations (owners/admins only; RLS returns nothing to anyone else). */

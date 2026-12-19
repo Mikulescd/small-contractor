@@ -27,8 +27,9 @@ export function InviteForm({ roles }: { roles: UserRole[] }) {
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
     const result = await createInvite(values);
-    if ("error" in result) setFormError(result.error);
-    else setCreated(result);
+    if (!("error" in result)) setCreated(result);
+    else if (result.field) form.setError(result.field, { message: result.error }, { shouldFocus: true });
+    else setFormError(result.error);
   });
 
   if (created) {

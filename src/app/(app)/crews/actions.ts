@@ -3,10 +3,11 @@
 import { z } from "zod";
 
 import { requireMembership } from "@/lib/auth/session";
-import { findTeammateWith, parsePersonKey } from "@/lib/crews/people";
+import { parsePersonKey } from "@/lib/crews/people";
 import { canManageCrews } from "@/lib/crews/queries";
 import { revalidateApp } from "@/lib/revalidate";
 import { createClient } from "@/lib/supabase/server";
+import { teammateConflict } from "@/lib/team/queries";
 import { crewNameSchema, crewWorkerSchema, type CrewNameInput, type CrewWorkerInput } from "@/lib/validation/crew";
 
 export type CrewActionResult = { error: string } | undefined;
@@ -128,19 +129,10 @@ export async function saveCrewWorker(
 
   const { name, phone, email } = parsed.data;
   const values = { name, phone: phone || null, email: email || null };
-  const supabase = await createClient();
-  const { data: members, error: membersError } = await supabase
-    .from("memberships")
-    .select("full_name, phone, email")
-    .eq("company_id", companyId);
-  if (membersError) return FAILED;
-  const taken = findTeammateWith(members, { phone, email });
-  if (taken) {
-    const who = taken.member.full_name || taken.member.email || "someone";
-    const what = taken.field === "phone" ? "phone number" : "email";
-    return { field: taken.field, error: `This ${what} belongs to ${who}, who is already on your team.` };
-  }
+  const taken = await teammateConflict(companyId, { phone, email });
+  if (taken) return taken;
 
+  const supabase = await createClient();
   const { data, error } = await (workerId === undefined
     ? supabase.from("crew_workers").insert({ ...values, company_id: companyId }).select("id")
     : supabase.from("crew_workers").update(values).eq("company_id", companyId).eq("id", workerId).select("id"));

@@ -210,6 +210,39 @@ test("phone numbers: the owner sets anyone's, crew set only their own", async ({
   await crew.ctx.close();
 });
 
+test("teammates can't share a phone number, and a teammate can't be invited again", async ({ page }) => {
+  const { email: ownerEmail } = await signUpWithCompany(page, "Unique Roofing");
+  await addCrewMember(ownerEmail, "Riley Crew");
+  await page.goto("/team");
+  const members = main(page).getByRole("list", { name: "Team members" });
+  const savePhone = async (name: string, phone: string) => {
+    await members.getByRole("button", { name: `Add phone for ${name}` }).click();
+    await field(page, "Mobile phone").fill(phone);
+    await page.getByRole("button", { name: "Save phone" }).click();
+  };
+  await savePhone("Pat Roofer", "5552223333");
+  await expect(members.getByRole("link", { name: "(555) 222-3333" })).toBeVisible();
+  await savePhone("Riley Crew", "+1 555.222.3333");
+  await expect(members.getByText("This phone number belongs to Pat Roofer, who is already on your team.")).toBeVisible();
+  await field(page, "Mobile phone").fill("5552224444");
+  await page.getByRole("button", { name: "Save phone" }).click();
+  await expect(members.getByRole("link", { name: "(555) 222-4444" })).toBeVisible();
+
+  // Invites: neither a teammate's phone nor their email.
+  const form = main(page).getByRole("region", { name: "Invite someone" });
+  const newEmail = uniqueEmail("new");
+  await field(page, "Their email").fill(newEmail);
+  await field(page, "Their mobile phone (optional)").fill("(555) 222-4444");
+  await form.getByRole("button", { name: "Create invite link" }).click();
+  await expect(form.getByText("This phone number belongs to Riley Crew, who is already on your team.")).toBeVisible();
+  await field(page, "Their mobile phone (optional)").fill("");
+  await field(page, "Their email").fill(ownerEmail.toUpperCase());
+  await form.getByRole("button", { name: "Create invite link" }).click();
+  await expect(form.getByText("This email belongs to Pat Roofer, who is already on your team.")).toBeVisible();
+  await expect(main(page).getByText("No open invites.")).toBeVisible();
+  await invite(page, newEmail, "crew");
+});
+
 test("people without a login become team members: by button, and by matching phone", async ({ page, browser }) => {
   test.slow(); // three people
   await signUpWithCompany(page, "Convert Roofing");
