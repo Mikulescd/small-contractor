@@ -18,14 +18,15 @@ import type { Crew, CrewPerson } from "@/lib/crews/people";
 
 import { CrewNameForm } from "./crew-name-form";
 
-type Props = { crew: Crew; people: CrewPerson[]; myUserId: string; canManage: boolean };
+type Props = { crew: Crew; people: CrewPerson[]; myUserId: string; canManage: boolean; workerLeadersAllowed: boolean };
 
-export function CrewCard({ crew, people, myUserId, canManage }: Props) {
+export function CrewCard({ crew, people, myUserId, canManage, workerLeadersAllowed }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
   const onCrew = people.filter((p) => crew.memberKeys.includes(p.key));
   const available = people.filter((p) => !crew.memberKeys.includes(p.key));
+  const canLead = onCrew.filter((p) => workerLeadersAllowed || p.key.startsWith("user:"));
   const editable = canManage && !crew.retired;
 
   function run(action: () => Promise<CrewActionResult>) {
@@ -112,7 +113,7 @@ export function CrewCard({ crew, people, myUserId, canManage }: Props) {
               ))}
             </SelectField>
           ) : null}
-          {onCrew.length > 0 ? (
+          {canLead.length > 0 ? (
             <SelectField
               id="crewLeader"
               label="Leader"
@@ -124,12 +125,17 @@ export function CrewCard({ crew, people, myUserId, canManage }: Props) {
               }}
             >
               <option value="">No leader</option>
-              {onCrew.map((m) => (
+              {canLead.map((m) => (
                 <option key={m.key} value={m.key}>
                   {m.name}
                 </option>
               ))}
             </SelectField>
+          ) : null}
+          {canLead.length < onCrew.length ? (
+            <p className="text-sm text-muted-foreground">
+              People without a login can&apos;t be the leader. An owner or admin can change this in Crew settings.
+            </p>
           ) : null}
           {renaming ? null : (
             <div className="grid grid-cols-2 gap-2">

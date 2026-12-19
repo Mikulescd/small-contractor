@@ -11,7 +11,7 @@ import { crewReminderSchema, timeZoneSchema, type CrewReminderInput } from "@/li
 
 type Result = { error: string } | undefined;
 
-const NOT_ALLOWED = { error: "Only owners and admins can change crew reminders." };
+const NOT_ALLOWED = { error: "Only owners and admins can change crew settings." };
 const FAILED = { error: "Couldn't save. Please try again." };
 
 /** Owners and admins (RLS enforces it too). */
@@ -50,16 +50,22 @@ export async function removeCrewReminder(reminderId: string): Promise<Result> {
 }
 
 export async function setTimeZone(timeZone: string): Promise<Result> {
-  const companyId = await adminCompany();
-  if (!companyId) return NOT_ALLOWED;
   const parsed = timeZoneSchema.safeParse(timeZone);
   if (!parsed.success) return { error: "Choose a time zone." };
+  return updateCompany({ time_zone: parsed.data });
+}
+
+/** Switching this off also removes current leaders who don't log in (database trigger). */
+export async function setWorkerLeadersAllowed(allowed: boolean): Promise<Result> {
+  if (typeof allowed !== "boolean") return FAILED;
+  return updateCompany({ worker_leaders_allowed: allowed });
+}
+
+async function updateCompany(values: { time_zone?: string; worker_leaders_allowed?: boolean }): Promise<Result> {
+  const companyId = await adminCompany();
+  if (!companyId) return NOT_ALLOWED;
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("companies")
-    .update({ time_zone: parsed.data })
-    .eq("id", companyId)
-    .select("id");
+  const { data, error } = await supabase.from("companies").update(values).eq("id", companyId).select("id");
   if (error || !data.length) return FAILED;
   revalidateApp();
 }

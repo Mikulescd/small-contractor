@@ -178,6 +178,17 @@ test("someone without a login can be on crews, lead one, and show on the job", a
   await crewCard(page, "Crew A").getByLabel("Add someone").selectOption({ label: "Wes Worker (No login)" });
   const onCrew = crewCard(page, "Crew A").getByRole("list");
   await expect(onCrew.getByRole("link", { name: "(555) 123-4567" })).toHaveAttribute("href", "tel:5551234567");
+
+  // They can't lead until an owner or admin allows it in Crew settings.
+  await expect(crewCard(page, "Crew A").getByText(/People without a login can't be the leader/)).toBeVisible();
+  await expect(crewCard(page, "Crew A").getByLabel("Leader")).toHaveCount(0);
+  const allow = main(page).getByRole("switch", { name: "Let crew members without a login be crew leaders" });
+  await page.goto("/settings");
+  await main(page).getByText("Crew settings", { exact: true }).click();
+  await expect(allow).not.toBeChecked();
+  await allow.click();
+  await expect(allow).toBeChecked();
+  await page.goto("/crews");
   await crewCard(page, "Crew A").getByLabel("Leader").selectOption({ label: "Wes Worker" });
   await expect(onCrew.getByText("· Leader")).toBeVisible();
 
@@ -192,6 +203,22 @@ test("someone without a login can be on crews, lead one, and show on the job", a
   await main(page).getByRole("combobox", { name: "Assign a crew" }).selectOption({ label: "Crew A" });
   await main(page).getByRole("button", { name: "Add crew" }).click();
   await expect(main(page).getByRole("list", { name: "Crews on this job" }).getByText("Wesley Worker (leader)")).toBeVisible();
+
+  // Switching it off says who stops leading, and does nothing if cancelled. They stay on the crew.
+  await page.goto("/settings");
+  await main(page).getByText("Crew settings", { exact: true }).click();
+  page.once("dialog", (d) => d.dismiss());
+  await allow.click();
+  await expect(allow).toBeChecked();
+  page.once("dialog", (d) => {
+    expect(d.message()).toContain("Wesley Worker (Crew A)");
+    void d.accept();
+  });
+  await allow.click();
+  await expect(allow).not.toBeChecked();
+  await page.goto("/crews");
+  await expect(onCrew.getByText("Wesley Worker")).toBeVisible();
+  await expect(onCrew.getByText("· Leader")).toHaveCount(0);
 
   await page.goto("/crews");
   page.once("dialog", (d) => d.accept());

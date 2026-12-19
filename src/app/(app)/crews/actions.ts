@@ -48,6 +48,8 @@ async function updateCrew(
     .eq("id", crewId)
     .select("id");
   if (error?.code === "23505") return NAME_TAKEN;
+  // P0001 = crews_leader_guard (the Crew settings switch is off).
+  if (error?.code === "P0001") return { error: "People without a login can't be crew leaders." };
   if (error || !data?.length) return FAILED;
   revalidateApp();
 }

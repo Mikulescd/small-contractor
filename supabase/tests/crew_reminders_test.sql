@@ -24,7 +24,7 @@ set local role authenticated;
 
 select pg_temp.as_user('61000000-0000-4000-a000-000000000002');
 select is((select array_agg(days_before || ' ' || send_time order by days_before desc) from crew_reminders),
-  array['2 18:00:00', '1 18:00:00', '0 07:00:00'], 'a new company starts with three reminders');
+  array['2 08:00:00', '1 08:00:00', '0 07:00:00'], 'a new company starts with three reminders');
 select lives_ok($$ insert into crew_reminders (company_id, days_before, send_time) values ('60000000-0000-4000-a000-00000000000a', 7, '09:30') $$, 'an admin can add one');
 select throws_ok($$ insert into crew_reminders (company_id, days_before, send_time) values ('60000000-0000-4000-a000-00000000000a', 7, '09:30') $$, '23505', null, 'not the same one twice');
 select throws_ok($$ insert into crew_reminders (company_id, days_before, send_time) values ('60000000-0000-4000-a000-00000000000a', 15, '09:30') $$, '23514', null, 'at most 14 days before');

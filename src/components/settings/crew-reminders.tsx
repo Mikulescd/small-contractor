@@ -3,7 +3,7 @@
 import { XIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { addCrewReminder, removeCrewReminder, setTimeZone } from "@/app/(app)/settings/reminder-actions";
+import { addCrewReminder, removeCrewReminder, setTimeZone } from "@/app/(app)/settings/crew-actions";
 import { FormMessage } from "@/components/form-field";
 import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ export function CrewReminders({ reminders, timeZone }: { reminders: CrewReminder
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [days, setDays] = useState("1");
-  const [time, setTime] = useState("18:00");
+  const [time, setTime] = useState("08:00");
 
   function run(action: () => Promise<{ error: string } | undefined>) {
     setError(null);
@@ -58,7 +58,7 @@ export function CrewReminders({ reminders, timeZone }: { reminders: CrewReminder
       </div>
 
       <div className="grid gap-2">
-        <h3 className="font-medium">When to remind crews</h3>
+        <h4 className="font-medium">When to remind crews</h4>
         {reminders.length === 0 ? (
           <p className="text-sm text-muted-foreground">No reminders. Crews won&apos;t be reminded about upcoming days.</p>
         ) : (

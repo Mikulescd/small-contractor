@@ -11,6 +11,7 @@ insert into auth.users (id, email, aud, role) values
   ('52000000-0000-4000-a000-000000000001', 'cw-other@test.local',  'authenticated', 'authenticated');
 insert into companies (id, name) values
   ('50000000-0000-4000-a000-00000000000a', 'Workers A'), ('50000000-0000-4000-a000-00000000000b', 'Workers B');
+update companies set worker_leaders_allowed = true where id = '50000000-0000-4000-a000-00000000000a'; -- off by default (0017)
 insert into memberships (company_id, user_id, role) values
   ('50000000-0000-4000-a000-00000000000a', '51000000-0000-4000-a000-000000000004', 'owner'),
   ('50000000-0000-4000-a000-00000000000a', '51000000-0000-4000-a000-000000000001', 'office'),

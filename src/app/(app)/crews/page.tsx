@@ -5,15 +5,17 @@ import { WorkerForm } from "@/components/crews/worker-form";
 import { WorkerRow } from "@/components/crews/worker-row";
 import { requireMembership } from "@/lib/auth/session";
 import { canManageCrews, listCrewPeople, listCrews } from "@/lib/crews/queries";
+import { getCrewSettings } from "@/lib/settings/queries";
 
 export const metadata = { title: "Crews · ContractorCRM" };
 
 export default async function CrewsPage() {
   const me = await requireMembership();
-  const [crews, { people, workers }, canManage] = await Promise.all([
+  const [crews, { people, workers }, canManage, { workerLeadersAllowed }] = await Promise.all([
     listCrews(me.membership.companyId),
     listCrewPeople(me.membership.companyId),
     canManageCrews(me.membership),
+    getCrewSettings(me.membership.companyId),
   ]);
   const active = crews.filter((c) => !c.retired);
   const retired = crews.filter((c) => c.retired);
@@ -45,7 +47,14 @@ export default async function CrewsPage() {
           ) : (
             <ul className="grid gap-3" aria-label="Crews">
               {active.map((c) => (
-                <CrewCard key={c.id} crew={c} people={people} myUserId={me.id} canManage={canManage} />
+                <CrewCard
+                  key={c.id}
+                  crew={c}
+                  people={people}
+                  myUserId={me.id}
+                  canManage={canManage}
+                  workerLeadersAllowed={workerLeadersAllowed}
+                />
               ))}
             </ul>
           )}
@@ -84,7 +93,14 @@ export default async function CrewsPage() {
             </div>
             <ul className="grid gap-3" aria-label="Retired crews">
               {retired.map((c) => (
-                <CrewCard key={c.id} crew={c} people={people} myUserId={me.id} canManage={canManage} />
+                <CrewCard
+                  key={c.id}
+                  crew={c}
+                  people={people}
+                  myUserId={me.id}
+                  canManage={canManage}
+                  workerLeadersAllowed={workerLeadersAllowed}
+                />
               ))}
             </ul>
           </section>

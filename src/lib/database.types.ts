@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "companies": {
                   Row: {
-                    "created_at": string,"email": string | null,"id": string,"logo_path": string | null,"name": string,"phone": string | null,"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string
+                    "created_at": string,"email": string | null,"id": string,"logo_path": string | null,"name": string,"phone": string | null,"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"logo_path"?: string | null,"name": string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"logo_path"?: string | null,"name": string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
                   }
                   Relationships: [
                     

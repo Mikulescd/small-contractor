@@ -76,10 +76,10 @@ export async function getCompanyProfile(companyId: string) {
   return { name: data.name, phone: data.phone, email: data.email, logoUrl: signed?.data?.signedUrl ?? null };
 }
 
-/** When crew reminders go out (earliest first), and the time zone those times are in. */
-export async function getCrewReminderSettings(
+/** Reminder times (earliest first), the time zone they're in, and who can lead a crew. */
+export async function getCrewSettings(
   companyId: string,
-): Promise<{ reminders: CrewReminder[]; timeZone: string | null }> {
+): Promise<{ reminders: CrewReminder[]; timeZone: string | null; workerLeadersAllowed: boolean }> {
   const supabase = await createClient();
   const [reminders, company] = await Promise.all([
     supabase
@@ -88,12 +88,13 @@ export async function getCrewReminderSettings(
       .eq("company_id", companyId)
       .order("days_before", { ascending: false })
       .order("send_time"),
-    supabase.from("companies").select("time_zone").eq("id", companyId).single(),
+    supabase.from("companies").select("time_zone, worker_leaders_allowed").eq("id", companyId).single(),
   ]);
   const error = reminders.error ?? company.error;
-  if (error) throw new Error(`Could not load crew reminders: ${error.message}`);
+  if (error) throw new Error(`Could not load crew settings: ${error.message}`);
   return {
     reminders: (reminders.data ?? []).map((r) => ({ id: r.id, daysBefore: r.days_before, time: r.send_time.slice(0, 5) })),
     timeZone: company.data?.time_zone ?? null,
+    workerLeadersAllowed: company.data?.worker_leaders_allowed ?? false,
   };
 }

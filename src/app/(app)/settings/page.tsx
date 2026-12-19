@@ -9,6 +9,7 @@ import { DocusignForm } from "@/components/settings/docusign-form";
 import { PermissionSwitch } from "@/components/settings/permission-switch";
 import { SettingsMenu } from "@/components/settings/settings-menu";
 import { TrainingLinkForm } from "@/components/settings/training-link-form";
+import { WorkerLeadersSwitch } from "@/components/settings/worker-leaders-switch";
 import {
   fixedPermissions,
   hasSwitch,
@@ -19,9 +20,10 @@ import {
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
+import { listCrews, listCrewWorkers } from "@/lib/crews/queries";
 import {
   getCompanyProfile,
-  getCrewReminderSettings,
+  getCrewSettings,
   getDocusignConfig,
   getTrainingUrl,
   rolesWithPermission,
@@ -33,7 +35,7 @@ export default async function SettingsPage() {
   const { membership } = await requireMembership();
   if (!isAdminRole(membership.role)) redirect("/more");
   const canEdit = membership.role === "owner";
-  const [switches, trainingUrl, docusign, company, crewReminders] = await Promise.all([
+  const [switches, trainingUrl, docusign, company, crewSettings, crews, crewWorkers] = await Promise.all([
     Promise.all(
       SWITCHABLE_PERMISSIONS.map(async (permission) => ({
         permission,
@@ -43,8 +45,15 @@ export default async function SettingsPage() {
     getTrainingUrl(membership.companyId),
     canEdit ? getDocusignConfig(membership.companyId) : null,
     getCompanyProfile(membership.companyId),
-    getCrewReminderSettings(membership.companyId),
+    getCrewSettings(membership.companyId),
+    listCrews(membership.companyId),
+    listCrewWorkers(membership.companyId),
   ]);
+
+  const workerLeaders = crews.flatMap((c) => {
+    const leader = crewWorkers.find((w) => `worker:${w.id}` === c.leaderKey);
+    return leader ? [`${leader.name} (${c.name})`] : [];
+  });
 
   return (
     <>
@@ -88,11 +97,24 @@ export default async function SettingsPage() {
             ))}
           </div>
         </SettingsMenu>
-        <SettingsMenu title="Crew reminders" description="When crews are reminded about scheduled days">
-          <p className="text-sm text-muted-foreground">
-            Set these up now. Messages start once the schedule and crew texting are added to the app.
-          </p>
-          <CrewReminders {...crewReminders} />
+        <SettingsMenu title="Crew settings" description="Crew leaders and reminders">
+          <section aria-labelledby="crew-leaders-heading" className="grid gap-2">
+            <h3 id="crew-leaders-heading" className="font-semibold">
+              Crew leaders
+            </h3>
+            <WorkerLeadersSwitch allowed={crewSettings.workerLeadersAllowed} leading={workerLeaders} />
+          </section>
+          <section aria-labelledby="crew-reminders-heading" className="grid gap-4 border-t pt-4">
+            <div className="grid gap-1">
+              <h3 id="crew-reminders-heading" className="font-semibold">
+                Crew reminders
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Set these up now. Messages start once the schedule and crew texting are added to the app.
+              </p>
+            </div>
+            <CrewReminders reminders={crewSettings.reminders} timeZone={crewSettings.timeZone} />
+          </section>
         </SettingsMenu>
         {canEdit ? (
           <SettingsMenu title="Third-party credentials" description="Keys for services like DocuSign">

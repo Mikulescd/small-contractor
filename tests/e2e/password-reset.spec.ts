@@ -148,7 +148,7 @@ test("role permissions decide who can send a teammate a password reset", async (
   await main(p).getByRole("combobox", { name: "Role for Olive Office" }).selectOption("admin");
   await expect(async () => {
     await o.goto("/settings");
-    await expect(o.getByRole("heading", { name: "Settings" })).toBeVisible({ timeout: 1_000 });
+    await expect(o.getByRole("heading", { name: "Settings", exact: true })).toBeVisible({ timeout: 1_000 });
   }).toPass();
   await expect(main(o).getByText("Third-party credentials", { exact: true })).toHaveCount(0);
   await permissions(o).click();
