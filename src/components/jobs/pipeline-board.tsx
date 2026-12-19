@@ -20,6 +20,7 @@ type Job = {
   owner_user_id: string | null;
   contacts: { display_name: string | null } | null;
   properties: { street: string; city: string | null } | null;
+  job_crews: { crews: { name: string } | null }[];
 };
 
 const DRAG_TYPE = "application/x-roofcrm-job";

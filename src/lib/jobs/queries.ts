@@ -63,7 +63,7 @@ export async function listMembers() {
 }
 
 const JOB_CARD_COLUMNS =
-  "id, title, job_type, is_insurance, estimated_value_cents, stage_id, owner_user_id, updated_at, contact_id, contacts(display_name), properties(street, city)";
+  "id, title, job_type, is_insurance, estimated_value_cents, stage_id, owner_user_id, updated_at, contact_id, contacts(display_name), properties(street, city), job_crews(crews(name))";
 
 export async function listJobs(filters: JobFilters = {}) {
   const { membership } = await requireMembership();
@@ -128,7 +128,7 @@ export async function getJob(id: string) {
   const { membership } = await requireMembership();
   const supabase = await createClient();
 
-  const [job, assignments, activity] = await Promise.all([
+  const [job, assignments, crews, activity] = await Promise.all([
     supabase
       .from("jobs")
       .select("*, contacts(id, display_name, phone, email), properties(id, street, city, state, zip), job_stages(id, name, system_key)")
@@ -136,6 +136,7 @@ export async function getJob(id: string) {
       .eq("id", id)
       .maybeSingle(),
     supabase.from("job_assignments").select("user_id").eq("company_id", membership.companyId).eq("job_id", id),
+    supabase.from("job_crews").select("crew_id").eq("company_id", membership.companyId).eq("job_id", id),
     supabase
       .from("job_activity")
       .select("id, kind, body, data, user_id, created_at")
@@ -150,6 +151,7 @@ export async function getJob(id: string) {
   return {
     job: job.data,
     assignedUserIds: (assignments.data ?? []).map((a) => a.user_id),
+    assignedCrewIds: (crews.data ?? []).map((c) => c.crew_id),
     activity: activity.data ?? [],
   };
 }

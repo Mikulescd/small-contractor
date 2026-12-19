@@ -227,3 +227,34 @@ export async function unassignUser(jobId: string, userId: string): Promise<Actio
 
   revalidateApp();
 }
+
+/** Everyone on the crew can see the job. The database refuses retired crews. */
+export async function assignCrew(jobId: string, crewId: string): Promise<ActionResult> {
+  const me = await requireMembership();
+  if (!isStaffRole(me.membership.role)) return NOT_ALLOWED;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("job_crews")
+    .insert({ company_id: me.membership.companyId, job_id: jobId, crew_id: crewId });
+  // 23505 = already on the job; treat as success.
+  if (error && error.code !== "23505") return { error: "Couldn't add the crew. Please try again." };
+
+  revalidateApp();
+}
+
+export async function unassignCrew(jobId: string, crewId: string): Promise<ActionResult> {
+  const me = await requireMembership();
+  if (!isStaffRole(me.membership.role)) return NOT_ALLOWED;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("job_crews")
+    .delete()
+    .eq("company_id", me.membership.companyId)
+    .eq("job_id", jobId)
+    .eq("crew_id", crewId);
+  if (error) return { error: "Couldn't remove the crew. Please try again." };
+
+  revalidateApp();
+}

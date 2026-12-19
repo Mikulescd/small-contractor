@@ -34,7 +34,7 @@ export function fixedPermissions(role: UserRole): FixedPermission[] {
     role === "admin"
       ? [{ label: "See all jobs and contacts", allowed: true }]
       : role === "crew"
-        ? [{ label: "See jobs assigned to them, with the contact and address", allowed: true }]
+        ? [{ label: "See jobs assigned to them or their crew, with the contact and address", allowed: true }]
         : [];
   return [
     ...seesJobs,
@@ -48,6 +48,10 @@ export function fixedPermissions(role: UserRole): FixedPermission[] {
     { label: staff ? "Delete any photo or document on those jobs" : "Delete photos and documents they uploaded", allowed: true },
     { label: "Create, edit and delete contacts", allowed: staff },
     { label: "Create, edit, assign and delete jobs", allowed: staff },
+    {
+      label: role === "office" ? "Set up crews (only while they can see all jobs)" : "Set up crews",
+      allowed: admin || role === "office",
+    },
     {
       label: `Invite, remove and change roles of team members${role === "admin" ? " (except owners)" : ""}`,
       allowed: admin,

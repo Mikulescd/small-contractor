@@ -1,4 +1,4 @@
-import { ChevronRightIcon, ExternalLinkIcon, GraduationCapIcon, SettingsIcon, UsersIcon } from "lucide-react";
+import { ChevronRightIcon, ExternalLinkIcon, GraduationCapIcon, HardHatIcon, SettingsIcon, UsersIcon } from "lucide-react";
 
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -49,6 +49,13 @@ export default async function MorePage() {
           <span className="inline-flex items-center gap-2">
             <UsersIcon aria-hidden />
             Team
+          </span>
+          <ChevronRightIcon aria-hidden />
+        </ButtonLink>
+        <ButtonLink href="/crews" variant="outline" size="touch" className="justify-between">
+          <span className="inline-flex items-center gap-2">
+            <HardHatIcon aria-hidden />
+            Crews
           </span>
           <ChevronRightIcon aria-hidden />
         </ButtonLink>

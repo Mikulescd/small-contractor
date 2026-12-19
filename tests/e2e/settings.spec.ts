@@ -97,7 +97,7 @@ test("DocuSign credentials save without ever showing the key again", async ({ pa
   await expect(field(page, "API account ID")).toHaveValue(id);
   await expect(field(page, "Replace private key (optional)")).toHaveValue("");
   expect(await page.content()).not.toContain("fake-test-value");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.screen.width)).toBeLessThanOrEqual(0);
 
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Remove DocuSign" }).click();

@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/button-link";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { LocalTime } from "@/components/local-time";
 import { AssignPanel } from "@/components/jobs/assign-panel";
+import { CrewPanel } from "@/components/jobs/crew-panel";
 import { FileUploader } from "@/components/jobs/file-uploader";
 import { JobFiles } from "@/components/jobs/job-files";
 import { NoteForm } from "@/components/jobs/note-form";
@@ -12,6 +13,7 @@ import { StagePicker } from "@/components/jobs/stage-picker";
 import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { formatAddress, formatPhone, mapsUrl, telHref } from "@/lib/contacts/format";
+import { listCrews } from "@/lib/crews/queries";
 import { jobTypeLabel } from "@/lib/jobs/constants";
 import { listJobFiles } from "@/lib/jobs/files";
 import { getJob, listMembers, listStages } from "@/lib/jobs/queries";
@@ -21,15 +23,22 @@ export const metadata = { title: "Job · ContractorCRM" };
 
 export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
-  const [me, { job, assignedUserIds, activity }, stages, members, files] = await Promise.all([
-    requireMembership(),
+  const me = await requireMembership();
+  const [{ job, assignedUserIds, assignedCrewIds, activity }, stages, members, files, crews] = await Promise.all([
     getJob(id),
     listStages(),
     listMembers(),
     listJobFiles(id),
+    listCrews(me.membership.companyId),
   ]);
   const canEdit = isStaffRole(me.membership.role);
   const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
+  const jobCrews = crews.map((c) => ({
+    id: c.id,
+    name: c.name,
+    retired: c.retired,
+    members: c.memberIds.map((m) => ({ id: m, name: names[m] ?? "Someone", isLeader: m === c.leaderUserId })),
+  }));
   const stageNames = Object.fromEntries(stages.map((s) => [s.id, s.name]));
   const pickerStages = stages.filter((s) => !s.is_archived || s.id === job.stage_id);
   const contact = job.contacts;
@@ -47,7 +56,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
         ) : null}
       </PageHeader>
 
-      <div className="grid gap-6 p-4 md:max-w-2xl md:p-8">
+      {/* grid-cols-1 lets columns shrink: a long name in a dropdown would stretch the page past a phone's width. */}
+      <div className="grid grid-cols-1 gap-6 p-4 md:max-w-2xl md:p-8">
         <Section title="Stage">
           <StagePicker jobId={id} stages={pickerStages} currentStageId={job.stage_id} canMarkLost={canEdit} />
           {job.job_stages?.system_key === "lost" && job.lost_reason ? (
@@ -128,6 +138,10 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           </Section>
         ) : null}
 
+        <Section title="Crews">
+          <CrewPanel jobId={id} crews={jobCrews} assignedCrewIds={assignedCrewIds} canEdit={canEdit} />
+        </Section>
+
         <Section title="Assigned">
           <AssignPanel jobId={id} members={members} assignedUserIds={assignedUserIds} canEdit={canEdit} />
         </Section>
@@ -170,7 +184,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="grid gap-3">
+    <section aria-label={title} className="grid grid-cols-1 gap-3">
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>

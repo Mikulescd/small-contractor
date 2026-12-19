@@ -1,0 +1,95 @@
+"use server";
+
+import { z } from "zod";
+
+import { requireMembership } from "@/lib/auth/session";
+import { canManageCrews } from "@/lib/crews/queries";
+import { revalidateApp } from "@/lib/revalidate";
+import { createClient } from "@/lib/supabase/server";
+import { crewNameSchema, type CrewNameInput } from "@/lib/validation/crew";
+
+export type CrewActionResult = { error: string } | undefined;
+
+const NOT_ALLOWED = { error: "You don't have permission to do that." };
+const FAILED = { error: "Couldn't save. Please try again." };
+const NAME_TAKEN = { error: "You already have a crew with that name." };
+
+/** My company id, if I may manage crews and every id is well formed. */
+async function managerCompany(...ids: string[]) {
+  const { membership } = await requireMembership();
+  if (!ids.every((id) => z.uuid().safeParse(id).success)) return null;
+  return (await canManageCrews(membership)) ? membership.companyId : null;
+}
+
+export async function createCrew(input: CrewNameInput): Promise<CrewActionResult> {
+  const companyId = await managerCompany();
+  if (!companyId) return NOT_ALLOWED;
+  const parsed = crewNameSchema.safeParse(input);
+  if (!parsed.success) return { error: "Check the crew name." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("crews").insert({ company_id: companyId, name: parsed.data.name });
+  if (error) return error.code === "23505" ? NAME_TAKEN : FAILED;
+  revalidateApp();
+}
+
+async function updateCrew(
+  crewId: string,
+  values: { name?: string; leader_user_id?: string | null; archived_at?: string | null },
+): Promise<CrewActionResult> {
+  const companyId = await managerCompany(crewId);
+  if (!companyId) return NOT_ALLOWED;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("crews")
+    .update(values)
+    .eq("company_id", companyId)
+    .eq("id", crewId)
+    .select("id");
+  if (error?.code === "23505") return NAME_TAKEN;
+  if (error || !data?.length) return FAILED;
+  revalidateApp();
+}
+
+export async function renameCrew(crewId: string, input: CrewNameInput): Promise<CrewActionResult> {
+  const parsed = crewNameSchema.safeParse(input);
+  if (!parsed.success) return { error: "Check the crew name." };
+  return updateCrew(crewId, { name: parsed.data.name });
+}
+
+/** The database refuses a leader who isn't on the crew. */
+export async function setCrewLeader(crewId: string, userId: string | null): Promise<CrewActionResult> {
+  if (userId !== null && !z.uuid().safeParse(userId).success) return NOT_ALLOWED;
+  return updateCrew(crewId, { leader_user_id: userId });
+}
+
+/** Retired crews keep the jobs they're on but can't be put on new ones. */
+export async function setCrewRetired(crewId: string, retired: boolean): Promise<CrewActionResult> {
+  return updateCrew(crewId, { archived_at: retired ? new Date().toISOString() : null });
+}
+
+export async function addCrewMember(crewId: string, userId: string): Promise<CrewActionResult> {
+  const companyId = await managerCompany(crewId, userId);
+  if (!companyId) return NOT_ALLOWED;
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("crew_members")
+    .insert({ company_id: companyId, crew_id: crewId, user_id: userId });
+  // 23505 = already on the crew; treat as success.
+  if (error && error.code !== "23505") return FAILED;
+  revalidateApp();
+}
+
+export async function removeCrewMember(crewId: string, userId: string): Promise<CrewActionResult> {
+  const companyId = await managerCompany(crewId, userId);
+  if (!companyId) return NOT_ALLOWED;
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("crew_members")
+    .delete()
+    .eq("company_id", companyId)
+    .eq("crew_id", crewId)
+    .eq("user_id", userId);
+  if (error) return FAILED;
+  revalidateApp();
+}

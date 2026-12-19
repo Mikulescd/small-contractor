@@ -16,7 +16,7 @@ export const ROLE_HINTS: Record<UserRole, string> = {
   admin: "Everything except owners",
   sales: "Contacts and jobs",
   office: "Contacts and jobs",
-  crew: "Only jobs assigned to them",
+  crew: "Only jobs assigned to them or their crew",
 };
 
 const STAFF_ROLES: readonly UserRole[] = ["owner", "admin", "sales", "office"];

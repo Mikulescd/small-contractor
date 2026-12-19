@@ -38,7 +38,7 @@ export function AssignPanel({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       {assigned.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nobody assigned yet.</p>
       ) : (
