@@ -3,6 +3,7 @@ import "server-only";
 import type { SwitchablePermission } from "@/lib/auth/permissions";
 import type { CurrentMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
+import type { CrewReminder } from "@/lib/crews/reminders";
 import { LOGO_BUCKET } from "@/lib/files/logo";
 import { createClient } from "@/lib/supabase/server";
 import { docusignConfigSchema, type DocusignConfig } from "@/lib/validation/settings";
@@ -73,4 +74,26 @@ export async function getCompanyProfile(companyId: string) {
     ? await supabase.storage.from(LOGO_BUCKET).createSignedUrl(data.logo_path, 60 * 60)
     : null;
   return { name: data.name, phone: data.phone, email: data.email, logoUrl: signed?.data?.signedUrl ?? null };
+}
+
+/** When crew reminders go out (earliest first), and the time zone those times are in. */
+export async function getCrewReminderSettings(
+  companyId: string,
+): Promise<{ reminders: CrewReminder[]; timeZone: string | null }> {
+  const supabase = await createClient();
+  const [reminders, company] = await Promise.all([
+    supabase
+      .from("crew_reminders")
+      .select("id, days_before, send_time")
+      .eq("company_id", companyId)
+      .order("days_before", { ascending: false })
+      .order("send_time"),
+    supabase.from("companies").select("time_zone").eq("id", companyId).single(),
+  ]);
+  const error = reminders.error ?? company.error;
+  if (error) throw new Error(`Could not load crew reminders: ${error.message}`);
+  return {
+    reminders: (reminders.data ?? []).map((r) => ({ id: r.id, daysBefore: r.days_before, time: r.send_time.slice(0, 5) })),
+    timeZone: company.data?.time_zone ?? null,
+  };
 }

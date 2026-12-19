@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "companies": {
                   Row: {
-                    "created_at": string,"email": string | null,"id": string,"logo_path": string | null,"name": string,"phone": string | null,"settings": NonNullable<Json>,"updated_at": string
+                    "created_at": string,"email": string | null,"id": string,"logo_path": string | null,"name": string,"phone": string | null,"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"logo_path"?: string | null,"name": string,"phone"?: string | null,"settings"?: NonNullable<Json>,"updated_at"?: string
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"logo_path"?: string | null,"name": string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"settings"?: NonNullable<Json>,"updated_at"?: string
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -107,6 +107,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "crews"
       referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"crew_reminders": {
+                  Row: {
+                    "company_id": string,"created_at": string,"days_before": number,"id": string,"send_time": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"days_before": number,"id"?: string,"send_time": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"days_before"?: number,"id"?: string,"send_time"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_reminders_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
     }
                   ]
                 },"crew_worker_members": {

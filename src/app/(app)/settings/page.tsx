@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { CompanyLogo } from "@/components/settings/company-logo";
 import { CompanyProfileForm } from "@/components/settings/company-profile-form";
+import { CrewReminders } from "@/components/settings/crew-reminders";
 import { DocusignForm } from "@/components/settings/docusign-form";
 import { PermissionSwitch } from "@/components/settings/permission-switch";
 import { SettingsMenu } from "@/components/settings/settings-menu";
@@ -18,7 +19,13 @@ import {
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
-import { getCompanyProfile, getDocusignConfig, getTrainingUrl, rolesWithPermission } from "@/lib/settings/queries";
+import {
+  getCompanyProfile,
+  getCrewReminderSettings,
+  getDocusignConfig,
+  getTrainingUrl,
+  rolesWithPermission,
+} from "@/lib/settings/queries";
 
 export const metadata = { title: "Settings · ContractorCRM" };
 
@@ -26,7 +33,7 @@ export default async function SettingsPage() {
   const { membership } = await requireMembership();
   if (!isAdminRole(membership.role)) redirect("/more");
   const canEdit = membership.role === "owner";
-  const [switches, trainingUrl, docusign, company] = await Promise.all([
+  const [switches, trainingUrl, docusign, company, crewReminders] = await Promise.all([
     Promise.all(
       SWITCHABLE_PERMISSIONS.map(async (permission) => ({
         permission,
@@ -36,6 +43,7 @@ export default async function SettingsPage() {
     getTrainingUrl(membership.companyId),
     canEdit ? getDocusignConfig(membership.companyId) : null,
     getCompanyProfile(membership.companyId),
+    getCrewReminderSettings(membership.companyId),
   ]);
 
   return (
@@ -79,6 +87,12 @@ export default async function SettingsPage() {
               </RoleCard>
             ))}
           </div>
+        </SettingsMenu>
+        <SettingsMenu title="Crew reminders" description="When crews are reminded about scheduled days">
+          <p className="text-sm text-muted-foreground">
+            Set these up now. Messages start once the schedule and crew texting are added to the app.
+          </p>
+          <CrewReminders {...crewReminders} />
         </SettingsMenu>
         {canEdit ? (
           <SettingsMenu title="Third-party credentials" description="Keys for services like DocuSign">

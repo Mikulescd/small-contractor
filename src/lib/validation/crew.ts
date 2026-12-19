@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { MAX_REMINDER_DAYS, REMINDER_TIMES, TIME_ZONE_IDS } from "@/lib/crews/reminders";
 import { email, phone } from "@/lib/validation/contact";
 
 export const crewNameSchema = z.object({
@@ -16,3 +17,11 @@ export const crewWorkerSchema = z
   })
   .refine((v) => v.phone || v.email, { path: ["phone"], message: "Enter a phone number or an email" });
 export type CrewWorkerInput = z.infer<typeof crewWorkerSchema>;
+
+export const crewReminderSchema = z.object({
+  daysBefore: z.number().int().min(0).max(MAX_REMINDER_DAYS),
+  time: z.enum(REMINDER_TIMES as [string, ...string[]]),
+});
+export type CrewReminderInput = z.infer<typeof crewReminderSchema>;
+
+export const timeZoneSchema = z.enum(TIME_ZONE_IDS);
