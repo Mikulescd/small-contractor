@@ -13,7 +13,7 @@ import { StagePicker } from "@/components/jobs/stage-picker";
 import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { formatAddress, formatPhone, mapsUrl, telHref } from "@/lib/contacts/format";
-import { listCrews } from "@/lib/crews/queries";
+import { listCrewPeople, listCrews } from "@/lib/crews/queries";
 import { jobTypeLabel } from "@/lib/jobs/constants";
 import { listJobFiles } from "@/lib/jobs/files";
 import { getJob, listMembers, listStages } from "@/lib/jobs/queries";
@@ -24,12 +24,13 @@ export const metadata = { title: "Job · ContractorCRM" };
 export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
   const me = await requireMembership();
-  const [{ job, assignedUserIds, assignedCrewIds, activity }, stages, members, files, crews] = await Promise.all([
+  const [{ job, assignedUserIds, assignedCrewIds, activity }, stages, members, files, crews, { people }] = await Promise.all([
     getJob(id),
     listStages(),
     listMembers(),
     listJobFiles(id),
     listCrews(me.membership.companyId),
+    listCrewPeople(me.membership.companyId),
   ]);
   const canEdit = isStaffRole(me.membership.role);
   const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
@@ -37,7 +38,9 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     id: c.id,
     name: c.name,
     retired: c.retired,
-    members: c.memberIds.map((m) => ({ id: m, name: names[m] ?? "Someone", isLeader: m === c.leaderUserId })),
+    members: people
+      .filter((p) => c.memberKeys.includes(p.key))
+      .map((p) => ({ id: p.key, name: p.name, isLeader: p.key === c.leaderKey })),
   }));
   const stageNames = Object.fromEntries(stages.map((s) => [s.id, s.name]));
   const pickerStages = stages.filter((s) => !s.is_archived || s.id === job.stage_id);

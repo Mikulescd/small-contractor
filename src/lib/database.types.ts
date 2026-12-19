@@ -109,16 +109,68 @@ isOneToOne: false
       referencedColumns: ["id","company_id"]
     }
                   ]
-                },"crews": {
+                },"crew_worker_members": {
                   Row: {
-                    "archived_at": string | null,"company_id": string,"created_at": string,"id": string,"leader_user_id": string | null,"name": string
+                    "company_id": string,"created_at": string,"crew_id": string,"worker_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"company_id": string,"created_at"?: string,"id"?: string,"leader_user_id"?: string | null,"name": string
+                    "company_id": string,"created_at"?: string,"crew_id": string,"worker_id": string
                   }
                   Update: {
-                    "archived_at"?: string | null,"company_id"?: string,"created_at"?: string,"id"?: string,"leader_user_id"?: string | null,"name"?: string
+                    "company_id"?: string,"created_at"?: string,"crew_id"?: string,"worker_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_worker_members_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "crew_worker_members_crew_id_company_id_fkey"
+      columns: ["crew_id","company_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "crew_worker_members_worker_id_company_id_fkey"
+      columns: ["worker_id","company_id"]
+isOneToOne: false
+      referencedRelation: "crew_workers"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"crew_workers": {
+                  Row: {
+                    "company_id": string,"created_at": string,"email": string | null,"id": string,"name": string,"phone": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"email"?: string | null,"id"?: string,"name": string,"phone"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string,"phone"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_workers_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"crews": {
+                  Row: {
+                    "archived_at": string | null,"company_id": string,"created_at": string,"id": string,"leader_user_id": string | null,"leader_worker_id": string | null,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"company_id": string,"created_at"?: string,"id"?: string,"leader_user_id"?: string | null,"leader_worker_id"?: string | null,"name": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"company_id"?: string,"created_at"?: string,"id"?: string,"leader_user_id"?: string | null,"leader_worker_id"?: string | null,"name"?: string
                   }
                   Relationships: [
                     {
@@ -133,6 +185,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "crew_members"
       referencedColumns: ["crew_id","user_id"]
+    },{
+      foreignKeyName: "crews_leader_worker_fkey"
+      columns: ["id","leader_worker_id"]
+isOneToOne: false
+      referencedRelation: "crew_worker_members"
+      referencedColumns: ["crew_id","worker_id"]
     }
                   ]
                 },"integration_credentials": {

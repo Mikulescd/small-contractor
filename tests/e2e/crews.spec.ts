@@ -155,3 +155,47 @@ test("long crew and people's names don't stretch the pages past the screen", asy
   await expect(main(page).getByText(crewName)).toBeVisible();
   expect(await fits()).toBe(true);
 });
+
+test("someone without a login can be on crews, lead one, and show on the job", async ({ page }) => {
+  await signUpWithCompany(page, "Workers Co");
+  await page.goto("/crews");
+  await addCrew(page, "Crew A");
+  await expect(crewCard(page, "Crew A")).toBeVisible();
+
+  // Name plus a phone or an email.
+  const add = main(page).getByRole("form", { name: "Add a person" });
+  await add.getByLabel("Name").fill("Wes Worker");
+  await add.getByRole("button", { name: "Add person" }).click();
+  await expect(add.getByText("Enter a phone number or an email")).toBeVisible();
+  await add.getByLabel("Mobile phone").fill("5551234567");
+  await add.getByLabel("Email").fill("Wes@Example.com");
+  await add.getByRole("button", { name: "Add person" }).click();
+  const wes = main(page).getByRole("list", { name: "People without a login" }).getByRole("listitem", { name: "Wes Worker" });
+  await expect(wes.getByText("(555) 123-4567")).toBeVisible();
+  await expect(wes.getByText("wes@example.com")).toBeVisible();
+  await expect(add.getByLabel("Name")).toHaveValue("");
+
+  await crewCard(page, "Crew A").getByLabel("Add someone").selectOption({ label: "Wes Worker (No login)" });
+  const onCrew = crewCard(page, "Crew A").getByRole("list");
+  await expect(onCrew.getByRole("link", { name: "(555) 123-4567" })).toHaveAttribute("href", "tel:5551234567");
+  await crewCard(page, "Crew A").getByLabel("Leader").selectOption({ label: "Wes Worker" });
+  await expect(onCrew.getByText("· Leader")).toBeVisible();
+
+  // Edit: the new name shows on the crew too.
+  await wes.getByRole("button", { name: "Edit" }).click();
+  await main(page).getByRole("form", { name: "Edit Wes Worker" }).getByLabel("Name").fill("Wesley Worker");
+  await main(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(onCrew.getByText("Wesley Worker")).toBeVisible();
+
+  await createContact(page, "Dee", "Evans", "1 Main St");
+  await createJobFromContact(page, "5000");
+  await main(page).getByRole("combobox", { name: "Assign a crew" }).selectOption({ label: "Crew A" });
+  await main(page).getByRole("button", { name: "Add crew" }).click();
+  await expect(main(page).getByRole("list", { name: "Crews on this job" }).getByText("Wesley Worker (leader)")).toBeVisible();
+
+  await page.goto("/crews");
+  page.once("dialog", (d) => d.accept());
+  await main(page).getByRole("listitem", { name: "Wesley Worker" }).getByRole("button", { name: "Delete" }).click();
+  await expect(main(page).getByText("Nobody on this crew yet.")).toBeVisible();
+  await expect(main(page).getByText("Wesley Worker")).toHaveCount(0);
+});

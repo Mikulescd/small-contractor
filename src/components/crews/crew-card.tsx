@@ -13,21 +13,19 @@ import {
 import { FormMessage } from "@/components/form-field";
 import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
-import { ROLE_LABELS } from "@/lib/auth/roles";
-import type { UserRole } from "@/lib/auth/types";
-import type { Crew } from "@/lib/crews/queries";
+import { formatPhone, telHref } from "@/lib/contacts/format";
+import type { Crew, CrewPerson } from "@/lib/crews/people";
 
 import { CrewNameForm } from "./crew-name-form";
 
-type Member = { userId: string; name: string; role: UserRole };
-type Props = { crew: Crew; members: Member[]; myUserId: string; canManage: boolean };
+type Props = { crew: Crew; people: CrewPerson[]; myUserId: string; canManage: boolean };
 
-export function CrewCard({ crew, members, myUserId, canManage }: Props) {
+export function CrewCard({ crew, people, myUserId, canManage }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
-  const onCrew = members.filter((m) => crew.memberIds.includes(m.userId));
-  const available = members.filter((m) => !crew.memberIds.includes(m.userId));
+  const onCrew = people.filter((p) => crew.memberKeys.includes(p.key));
+  const available = people.filter((p) => !crew.memberKeys.includes(p.key));
   const editable = canManage && !crew.retired;
 
   function run(action: () => Promise<CrewActionResult>) {
@@ -51,7 +49,7 @@ export function CrewCard({ crew, members, myUserId, canManage }: Props) {
       ) : (
         <div className="min-w-0">
           <h3 className="font-medium break-words">{crew.name}</h3>
-          {crew.memberIds.includes(myUserId) ? <p className="text-sm text-muted-foreground">You&apos;re on this crew</p> : null}
+          {crew.memberKeys.includes(`user:${myUserId}`) ? <p className="text-sm text-muted-foreground">You&apos;re on this crew</p> : null}
         </div>
       )}
 
@@ -60,17 +58,29 @@ export function CrewCard({ crew, members, myUserId, canManage }: Props) {
       ) : (
         <ul className="grid gap-1" aria-label={`${crew.name} members`}>
           {onCrew.map((m) => (
-            <li key={m.userId} className="flex min-h-11 items-center justify-between gap-2 text-sm">
-              <span className="min-w-0 break-words">
-                <span className="font-medium">{m.name}</span>
-                {m.userId === crew.leaderUserId ? <span className="text-muted-foreground"> · Leader</span> : null}
-              </span>
+            <li key={m.key} className="flex min-h-11 items-center justify-between gap-2 text-sm">
+              <div className="min-w-0 break-words">
+                <p>
+                  <span className="font-medium">{m.name}</span>
+                  {m.key === crew.leaderKey ? <span className="text-muted-foreground"> · Leader</span> : null}
+                </p>
+                {telHref(m.phone) ? (
+                  <a
+                    href={telHref(m.phone)!}
+                    className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4"
+                  >
+                    {formatPhone(m.phone)}
+                  </a>
+                ) : m.email ? (
+                  <p className="text-muted-foreground">{m.email}</p>
+                ) : null}
+              </div>
               {editable ? (
                 <button
                   type="button"
                   aria-label={`Take ${m.name} off ${crew.name}`}
                   disabled={pending}
-                  onClick={() => run(() => removeCrewMember(crew.id, m.userId))}
+                  onClick={() => run(() => removeCrewMember(crew.id, m.key))}
                   className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted"
                 >
                   <XIcon className="size-4" aria-hidden />
@@ -90,14 +100,14 @@ export function CrewCard({ crew, members, myUserId, canManage }: Props) {
               value=""
               disabled={pending}
               onChange={(e) => {
-                const userId = e.target.value;
-                if (userId) run(() => addCrewMember(crew.id, userId));
+                const key = e.target.value;
+                if (key) run(() => addCrewMember(crew.id, key));
               }}
             >
               <option value="">Choose a person…</option>
               {available.map((m) => (
-                <option key={m.userId} value={m.userId}>
-                  {m.name} ({ROLE_LABELS[m.role]})
+                <option key={m.key} value={m.key}>
+                  {m.name} ({m.detail})
                 </option>
               ))}
             </SelectField>
@@ -106,16 +116,16 @@ export function CrewCard({ crew, members, myUserId, canManage }: Props) {
             <SelectField
               id="crewLeader"
               label="Leader"
-              value={crew.leaderUserId ?? ""}
+              value={crew.leaderKey ?? ""}
               disabled={pending}
               onChange={(e) => {
-                const userId = e.target.value || null;
-                run(() => setCrewLeader(crew.id, userId));
+                const key = e.target.value || null;
+                run(() => setCrewLeader(crew.id, key));
               }}
             >
               <option value="">No leader</option>
               {onCrew.map((m) => (
-                <option key={m.userId} value={m.userId}>
+                <option key={m.key} value={m.key}>
                   {m.name}
                 </option>
               ))}

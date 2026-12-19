@@ -3,10 +3,11 @@
 import { z } from "zod";
 
 import { requireMembership } from "@/lib/auth/session";
+import { parsePersonKey } from "@/lib/crews/people";
 import { canManageCrews } from "@/lib/crews/queries";
 import { revalidateApp } from "@/lib/revalidate";
 import { createClient } from "@/lib/supabase/server";
-import { crewNameSchema, type CrewNameInput } from "@/lib/validation/crew";
+import { crewNameSchema, crewWorkerSchema, type CrewNameInput, type CrewWorkerInput } from "@/lib/validation/crew";
 
 export type CrewActionResult = { error: string } | undefined;
 
@@ -35,7 +36,7 @@ export async function createCrew(input: CrewNameInput): Promise<CrewActionResult
 
 async function updateCrew(
   crewId: string,
-  values: { name?: string; leader_user_id?: string | null; archived_at?: string | null },
+  values: { name?: string; leader_user_id?: string | null; leader_worker_id?: string | null; archived_at?: string | null },
 ): Promise<CrewActionResult> {
   const companyId = await managerCompany(crewId);
   if (!companyId) return NOT_ALLOWED;
@@ -57,10 +58,14 @@ export async function renameCrew(crewId: string, input: CrewNameInput): Promise<
   return updateCrew(crewId, { name: parsed.data.name });
 }
 
-/** The database refuses a leader who isn't on the crew. */
-export async function setCrewLeader(crewId: string, userId: string | null): Promise<CrewActionResult> {
-  if (userId !== null && !z.uuid().safeParse(userId).success) return NOT_ALLOWED;
-  return updateCrew(crewId, { leader_user_id: userId });
+/** Null = no leader. The database refuses a leader who isn't on the crew. */
+export async function setCrewLeader(crewId: string, personKey: string | null): Promise<CrewActionResult> {
+  const person = personKey === null ? null : parsePersonKey(personKey);
+  if (personKey !== null && !person) return NOT_ALLOWED;
+  return updateCrew(crewId, {
+    leader_user_id: person?.kind === "user" ? person.id : null,
+    leader_worker_id: person?.kind === "worker" ? person.id : null,
+  });
 }
 
 /** Retired crews keep the jobs they're on but can't be put on new ones. */
@@ -68,28 +73,67 @@ export async function setCrewRetired(crewId: string, retired: boolean): Promise<
   return updateCrew(crewId, { archived_at: retired ? new Date().toISOString() : null });
 }
 
-export async function addCrewMember(crewId: string, userId: string): Promise<CrewActionResult> {
-  const companyId = await managerCompany(crewId, userId);
-  if (!companyId) return NOT_ALLOWED;
+export async function addCrewMember(crewId: string, personKey: string): Promise<CrewActionResult> {
+  const person = parsePersonKey(personKey);
+  const companyId = await managerCompany(crewId);
+  if (!companyId || !person) return NOT_ALLOWED;
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("crew_members")
-    .insert({ company_id: companyId, crew_id: crewId, user_id: userId });
+  const row = { company_id: companyId, crew_id: crewId };
+  const { error } =
+    person.kind === "user"
+      ? await supabase.from("crew_members").insert({ ...row, user_id: person.id })
+      : await supabase.from("crew_worker_members").insert({ ...row, worker_id: person.id });
   // 23505 = already on the crew; treat as success.
   if (error && error.code !== "23505") return FAILED;
   revalidateApp();
 }
 
-export async function removeCrewMember(crewId: string, userId: string): Promise<CrewActionResult> {
-  const companyId = await managerCompany(crewId, userId);
+export async function removeCrewMember(crewId: string, personKey: string): Promise<CrewActionResult> {
+  const person = parsePersonKey(personKey);
+  const companyId = await managerCompany(crewId);
+  if (!companyId || !person) return NOT_ALLOWED;
+  const supabase = await createClient();
+  const { error } =
+    person.kind === "user"
+      ? await supabase
+          .from("crew_members")
+          .delete()
+          .eq("company_id", companyId)
+          .eq("crew_id", crewId)
+          .eq("user_id", person.id)
+      : await supabase
+          .from("crew_worker_members")
+          .delete()
+          .eq("company_id", companyId)
+          .eq("crew_id", crewId)
+          .eq("worker_id", person.id);
+  if (error) return FAILED;
+  revalidateApp();
+}
+
+/** Adds someone who doesn't log in, or updates the one with this id. */
+export async function saveCrewWorker(input: CrewWorkerInput, workerId?: string): Promise<CrewActionResult> {
+  const companyId = await managerCompany(...(workerId === undefined ? [] : [workerId]));
+  if (!companyId) return NOT_ALLOWED;
+  const parsed = crewWorkerSchema.safeParse(input);
+  if (!parsed.success) return { error: "Check the highlighted fields." };
+
+  const { name, phone, email } = parsed.data;
+  const values = { name, phone: phone || null, email: email || null };
+  const supabase = await createClient();
+  const { data, error } = await (workerId === undefined
+    ? supabase.from("crew_workers").insert({ ...values, company_id: companyId }).select("id")
+    : supabase.from("crew_workers").update(values).eq("company_id", companyId).eq("id", workerId).select("id"));
+  if (error || !data?.length) return FAILED;
+  revalidateApp();
+}
+
+/** Deletes their details and takes them off every crew. */
+export async function deleteCrewWorker(workerId: string): Promise<CrewActionResult> {
+  const companyId = await managerCompany(workerId);
   if (!companyId) return NOT_ALLOWED;
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("crew_members")
-    .delete()
-    .eq("company_id", companyId)
-    .eq("crew_id", crewId)
-    .eq("user_id", userId);
+  const { error } = await supabase.from("crew_workers").delete().eq("company_id", companyId).eq("id", workerId);
   if (error) return FAILED;
   revalidateApp();
 }
