@@ -26,11 +26,3 @@ export function PageHeader({ title, back, children }: PageHeaderProps) {
     </header>
   );
 }
-
-export function ComingSoon({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="m-4 rounded-xl border border-dashed p-8 text-center text-muted-foreground md:m-8">
-      {children}
-    </div>
-  );
-}

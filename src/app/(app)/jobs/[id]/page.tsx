@@ -10,6 +10,7 @@ import { FileUploader } from "@/components/jobs/file-uploader";
 import { JobFiles } from "@/components/jobs/job-files";
 import { NoteForm } from "@/components/jobs/note-form";
 import { StagePicker } from "@/components/jobs/stage-picker";
+import { JobSchedulePanel } from "@/components/schedule/job-schedule-panel";
 import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { formatAddress, formatPhone, mapsUrl, telHref } from "@/lib/contacts/format";
@@ -18,19 +19,31 @@ import { jobTypeLabel } from "@/lib/jobs/constants";
 import { listJobFiles } from "@/lib/jobs/files";
 import { getJob, listMembers, listStages } from "@/lib/jobs/queries";
 import { formatCents } from "@/lib/money";
+import { canScheduleJobs, getJobSchedule } from "@/lib/schedule/queries";
 
 export const metadata = { title: "Job · ContractorCRM" };
 
 export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
   const me = await requireMembership();
-  const [{ job, assignedUserIds, assignedCrewIds, activity }, stages, members, files, crews, { people }] = await Promise.all([
+  const [
+    { job, assignedUserIds, assignedCrewIds, activity },
+    stages,
+    members,
+    files,
+    crews,
+    { people },
+    schedule,
+    canSchedule,
+  ] = await Promise.all([
     getJob(id),
     listStages(),
     listMembers(),
     listJobFiles(id),
     listCrews(me.membership.companyId),
     listCrewPeople(me.membership.companyId),
+    getJobSchedule(me.membership.companyId, id),
+    canScheduleJobs(me.membership),
   ]);
   const canEdit = isStaffRole(me.membership.role);
   const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
@@ -99,6 +112,18 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
               ) : null}
             </div>
           </div>
+        </Section>
+
+        <Section title="Schedule">
+          <JobSchedulePanel
+            jobId={id}
+            schedule={schedule}
+            crews={jobCrews.map((c) => ({ id: c.id, name: c.name, retired: c.retired }))}
+            defaultCrewId={assignedCrewIds.length === 1 ? assignedCrewIds[0] : null}
+            members={members.map((m) => ({ userId: m.userId, name: m.name }))}
+            salesRep={job.owner_user_id ? (names[job.owner_user_id] ?? null) : null}
+            canSchedule={canSchedule}
+          />
         </Section>
 
         <Section title="Photos & documents">

@@ -375,6 +375,38 @@ isOneToOne: false
       referencedColumns: ["id","company_id"]
     }
                   ]
+                },"job_inspections": {
+                  Row: {
+                    "company_id": string,"customer_date": string | null,"final_date": string | null,"final_time": string | null,"inspector_user_id": string | null,"job_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"customer_date"?: string | null,"final_date"?: string | null,"final_time"?: string | null,"inspector_user_id"?: string | null,"job_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"customer_date"?: string | null,"final_date"?: string | null,"final_time"?: string | null,"inspector_user_id"?: string | null,"job_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "job_inspections_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "job_inspections_company_id_inspector_user_id_fkey"
+      columns: ["company_id","inspector_user_id"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["company_id","user_id"]
+    },{
+      foreignKeyName: "job_inspections_job_id_company_id_fkey"
+      columns: ["job_id","company_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
                 },"job_stages": {
                   Row: {
                     "color": string | null,"company_id": string,"created_at": string,"id": string,"is_archived": boolean,"name": string,"position": number,"system_key": string | null,"updated_at": string
@@ -393,6 +425,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"job_visits": {
+                  Row: {
+                    "arrival_time": string | null,"company_id": string,"created_at": string,"crew_id": string | null,"end_date": string,"id": string,"job_id": string,"notes": string | null,"start_date": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arrival_time"?: string | null,"company_id": string,"created_at"?: string,"crew_id"?: string | null,"end_date": string,"id"?: string,"job_id": string,"notes"?: string | null,"start_date": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "arrival_time"?: string | null,"company_id"?: string,"created_at"?: string,"crew_id"?: string | null,"end_date"?: string,"id"?: string,"job_id"?: string,"notes"?: string | null,"start_date"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "job_visits_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "job_visits_job_id_company_id_fkey"
+      columns: ["job_id","company_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "job_visits_job_id_crew_id_fkey"
+      columns: ["job_id","crew_id"]
+isOneToOne: false
+      referencedRelation: "job_crews"
+      referencedColumns: ["job_id","crew_id"]
     }
                   ]
                 },"jobs": {
@@ -523,11 +587,22 @@ isOneToOne: false
 "can_manage_crews":
 { Args: { "p_company_id": string }; Returns: boolean
                            },
+"can_schedule_jobs":
+{ Args: { "p_company_id": string }; Returns: boolean
+                           },
 "can_see_all_jobs":
 { Args: { "p_company_id": string }; Returns: boolean
                            },
 "create_company":
 { Args: { "p_full_name"?: string,"p_name": string }; Returns: string
+                           },
+"crew_bookings":
+{ Args: { "p_crew_id": string,"p_end": string,"p_except_visit_id"?: string,"p_start": string }; Returns: {
+              "end_date": string,"job_title": string,"start_date": string
+            }[]
+                           },
+"describe_work":
+{ Args: { "p_arrival": string,"p_crew_id": string,"p_end": string,"p_start": string }; Returns: string
                            },
 "get_invitation":
 { Args: { "p_token": string }; Returns: {
@@ -556,6 +631,9 @@ isOneToOne: false
                            },
 "job_file_object_access":
 { Args: { "p_for_delete"?: boolean,"p_name": string,"p_owner_id"?: string }; Returns: boolean
+                           },
+"log_schedule_change":
+{ Args: { "p_body": string,"p_company_id": string,"p_job_id": string }; Returns: undefined
                            },
 "matching_crew_workers":
 { Args: { "p_company_id": string,"p_email": string,"p_phone": string }; Returns: string[]

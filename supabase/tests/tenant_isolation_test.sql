@@ -66,6 +66,11 @@ insert into crew_worker_members (crew_id, worker_id, company_id) values
 insert into job_crews (job_id, crew_id, company_id) values
   ('fe000000-0000-4000-a000-00000000000a', 'ff000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a'),
   ('fe000000-0000-4000-a000-00000000000b', 'ff000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b');
+insert into job_visits (company_id, job_id, crew_id, start_date, end_date) values
+  ('f0000000-0000-4000-a000-00000000000a', 'fe000000-0000-4000-a000-00000000000a', 'ff000000-0000-4000-a000-00000000000a', '2027-01-05', '2027-01-06'),
+  ('f0000000-0000-4000-a000-00000000000b', 'fe000000-0000-4000-a000-00000000000b', 'ff000000-0000-4000-a000-00000000000b', '2027-01-05', '2027-01-06');
+insert into job_inspections (job_id, company_id, final_date) values
+  ('fe000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', '2027-01-12'), ('fe000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', '2027-01-12');
 insert into company_settings (company_id, training_url) values
   ('f0000000-0000-4000-a000-00000000000a', 'https://a.example'), ('f0000000-0000-4000-a000-00000000000b', 'https://b.example');
 insert into integration_credentials (company_id, provider, secret_id) values
@@ -243,8 +248,8 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.prosecdef),
   array['accept_invitation', 'can_access_contact', 'can_access_job', 'can_see_all_jobs', 'companies_after_insert',
-        'create_company', 'get_invitation', 'has_permission', 'has_role', 'integration_credentials_delete_secret',
-        'is_admin', 'is_assigned_to_job', 'is_staff', 'job_file_object_access', 'jobs_assign_creator',
+        'create_company', 'crew_bookings', 'get_invitation', 'has_permission', 'has_role', 'integration_credentials_delete_secret',
+        'is_admin', 'is_assigned_to_job', 'is_staff', 'job_file_object_access', 'job_inspections_log', 'job_visits_log', 'jobs_assign_creator',
         'jobs_log_stage_change', 'my_assigned_contact_ids', 'my_assigned_property_ids', 'my_company_ids', 'my_invitations',
         'save_integration_credentials', 'seed_default_job_stages']::text[],
   'SECURITY DEFINER functions (they skip RLS) match the reviewed list — review any new one for tenant leaks, then add it here');
@@ -265,7 +270,7 @@ select is(
    where p.pronamespace = 'public'::regnamespace
      and p.proname in ('my_company_ids', 'has_role', 'is_staff', 'is_admin', 'is_assigned_to_job',
                        'my_assigned_contact_ids', 'my_assigned_property_ids', 'create_company', 'job_file_object_access',
-                       'has_permission', 'can_see_all_jobs', 'can_access_job', 'can_access_contact', 'can_manage_crews')
+                       'has_permission', 'can_see_all_jobs', 'can_access_job', 'can_access_contact', 'can_manage_crews', 'can_schedule_jobs', 'crew_bookings')
      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   null, 'authenticated can execute the RLS helpers its policies call');
 

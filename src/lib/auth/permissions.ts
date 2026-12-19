@@ -1,11 +1,12 @@
 import type { UserRole } from "@/lib/auth/types";
 
-/** Permissions an owner can switch per role. Keep in step with the role_permissions check (migration 0011). */
-export const SWITCHABLE_PERMISSIONS = ["view_all_jobs", "view_training", "send_password_reset"] as const;
+/** Permissions an owner can switch per role. Keep in step with the role_permissions check (migration 0020). */
+export const SWITCHABLE_PERMISSIONS = ["view_all_jobs", "schedule_jobs", "view_training", "send_password_reset"] as const;
 export type SwitchablePermission = (typeof SWITCHABLE_PERMISSIONS)[number];
 
 export const PERMISSION_LABELS: Record<SwitchablePermission, string> = {
   view_all_jobs: "See all jobs and contacts, not just their own",
+  schedule_jobs: "Schedule work and inspections",
   view_training: "See the training link",
   send_password_reset: "Send password resets to teammates",
 };
@@ -14,9 +15,10 @@ export const PERMISSION_LABELS: Record<SwitchablePermission, string> = {
 export const SWITCHABLE_ROLES = ["admin", "sales", "office", "crew"] as const satisfies readonly UserRole[];
 export type SwitchableRole = (typeof SWITCHABLE_ROLES)[number];
 
-/** Admins always see every job and crew only assigned ones, so "view_all_jobs" is for sales and office. */
+/** Admins always see every job and crew only assigned ones, so "view_all_jobs" is for sales and office. Crew never schedule. */
 export function hasSwitch(role: SwitchableRole, permission: SwitchablePermission): boolean {
-  return permission !== "view_all_jobs" || role === "sales" || role === "office";
+  if (permission === "view_all_jobs") return role === "sales" || role === "office";
+  return permission !== "schedule_jobs" || role !== "crew";
 }
 
 type FixedPermission = { label: string; allowed: boolean };
@@ -46,6 +48,7 @@ export function fixedPermissions(role: UserRole): FixedPermission[] {
       allowed: true,
     },
     { label: staff ? "Delete any photo or document on those jobs" : "Delete photos and documents they uploaded", allowed: true },
+    { label: staff ? "See the calendar for any job they can see" : "See their own schedule", allowed: true },
     { label: "Create, edit and delete contacts", allowed: staff },
     { label: "Create, edit, assign and delete jobs", allowed: staff },
     {

@@ -37,7 +37,7 @@ select throws_ok($$ insert into role_permissions (company_id, role, permission) 
 with x as (delete from role_permissions returning 1) select is(count(*)::int, 0, 'app users cannot delete rows') from x;
 
 select pg_temp.as_user('21000000-0000-4000-a000-000000000002'); -- admin
-select is((select count(*)::int from role_permissions), 10, 'admin sees every switch');
+select is((select count(*)::int from role_permissions), 13, 'admin sees every switch');
 with x as (update role_permissions set allowed = true returning 1) select is(count(*)::int, 0, 'admin cannot change switches') from x;
 
 select pg_temp.as_user('21000000-0000-4000-a000-000000000003'); -- office
@@ -47,7 +47,7 @@ with x as (update role_permissions set allowed = true returning 1) select is(cou
 select pg_temp.as_user('22000000-0000-4000-a000-000000000001'); -- not in the company
 select is((select count(*)::int from role_permissions), 0, 'outsiders see nothing');
 reset role;
-select is((select count(*)::int from companies c where (select count(*) from role_permissions r where r.company_id = c.id) <> 10), 0,
+select is((select count(*)::int from companies c where (select count(*) from role_permissions r where r.company_id = c.id) <> 13), 0,
   'every company has its switches');
 
 select * from finish();
