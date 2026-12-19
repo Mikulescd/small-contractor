@@ -77,6 +77,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"crew_members": {
+                  Row: {
+                    "company_id": string,"created_at": string,"crew_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"crew_id": string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"crew_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crew_members_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "crew_members_company_id_user_id_fkey"
+      columns: ["company_id","user_id"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["company_id","user_id"]
+    },{
+      foreignKeyName: "crew_members_crew_id_company_id_fkey"
+      columns: ["crew_id","company_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"crews": {
+                  Row: {
+                    "archived_at": string | null,"company_id": string,"created_at": string,"id": string,"leader_user_id": string | null,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"company_id": string,"created_at"?: string,"id"?: string,"leader_user_id"?: string | null,"name": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"company_id"?: string,"created_at"?: string,"id"?: string,"leader_user_id"?: string | null,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "crews_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "crews_leader_fkey"
+      columns: ["id","leader_user_id"]
+isOneToOne: false
+      referencedRelation: "crew_members"
+      referencedColumns: ["crew_id","user_id"]
+    }
+                  ]
                 },"integration_credentials": {
                   Row: {
                     "company_id": string,"config": NonNullable<Json>,"provider": string,"secret_id": string,"updated_at": string,"updated_by": string | null
@@ -173,6 +231,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "memberships"
       referencedColumns: ["company_id","user_id"]
+    }
+                  ]
+                },"job_crews": {
+                  Row: {
+                    "company_id": string,"created_at": string,"crew_id": string,"job_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"crew_id": string,"job_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"crew_id"?: string,"job_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "job_crews_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "job_crews_crew_id_company_id_fkey"
+      columns: ["crew_id","company_id"]
+isOneToOne: false
+      referencedRelation: "crews"
+      referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "job_crews_job_id_company_id_fkey"
+      columns: ["job_id","company_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id","company_id"]
     }
                   ]
                 },"job_files": {
@@ -345,6 +435,9 @@ isOneToOne: false
                            },
 "can_access_job":
 { Args: { "p_job_id": string }; Returns: boolean
+                           },
+"can_manage_crews":
+{ Args: { "p_company_id": string }; Returns: boolean
                            },
 "can_see_all_jobs":
 { Args: { "p_company_id": string }; Returns: boolean

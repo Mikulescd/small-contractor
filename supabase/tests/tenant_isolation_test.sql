@@ -51,6 +51,15 @@ insert into job_files (company_id, job_id, storage_path, kind, uploaded_by) valu
    'f0000000-0000-4000-a000-00000000000a/fe000000-0000-4000-a000-00000000000a/a.jpg', 'photo', 'fa000000-0000-4000-a000-000000000001'),
   ('f0000000-0000-4000-a000-00000000000b', 'fe000000-0000-4000-a000-00000000000b',
    'f0000000-0000-4000-a000-00000000000b/fe000000-0000-4000-a000-00000000000b/b.jpg', 'photo', 'fb000000-0000-4000-a000-000000000001');
+insert into crews (id, company_id, name) values
+  ('ff000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', 'A crew'),
+  ('ff000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', 'B crew');
+insert into crew_members (crew_id, user_id, company_id) values
+  ('ff000000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000002', 'f0000000-0000-4000-a000-00000000000a'),
+  ('ff000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000002', 'f0000000-0000-4000-a000-00000000000b');
+insert into job_crews (job_id, crew_id, company_id) values
+  ('fe000000-0000-4000-a000-00000000000a', 'ff000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a'),
+  ('fe000000-0000-4000-a000-00000000000b', 'ff000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b');
 insert into company_settings (company_id, training_url) values
   ('f0000000-0000-4000-a000-00000000000a', 'https://a.example'), ('f0000000-0000-4000-a000-00000000000b', 'https://b.example');
 insert into integration_credentials (company_id, provider, secret_id) values
@@ -250,7 +259,7 @@ select is(
    where p.pronamespace = 'public'::regnamespace
      and p.proname in ('my_company_ids', 'has_role', 'is_staff', 'is_admin', 'is_assigned_to_job',
                        'my_assigned_contact_ids', 'my_assigned_property_ids', 'create_company', 'job_file_object_access',
-                       'has_permission', 'can_see_all_jobs', 'can_access_job', 'can_access_contact')
+                       'has_permission', 'can_see_all_jobs', 'can_access_job', 'can_access_contact', 'can_manage_crews')
      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   null, 'authenticated can execute the RLS helpers its policies call');
 
