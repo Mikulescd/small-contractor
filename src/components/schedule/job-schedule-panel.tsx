@@ -59,7 +59,7 @@ export function JobSchedulePanel({ jobId, schedule, crews, defaultCrewId, member
           {visits.map((v) => {
             const dates = formatDays(v.startDate, v.endDate);
             return (
-              <li key={v.id} aria-label={dates} className="grid grid-cols-1 gap-3 rounded-xl border p-4">
+              <li key={v.id} id={`visit-${v.id}`} aria-label={dates} className="grid scroll-mt-4 grid-cols-1 gap-3 rounded-xl border p-4">
                 {open === v.id ? (
                   <VisitForm jobId={jobId} crews={crews} visit={v} onDone={close} />
                 ) : (

@@ -125,7 +125,7 @@ export default async function SettingsPage() {
                 Crew reminders
               </h3>
               <p className="text-sm text-muted-foreground">
-                Set these up now. Reminders start once notices are added to the app.
+                Reminders go to the Notices tab, counting back from each visit&apos;s first day, in your company&apos;s time zone. Nothing is sent until a time zone is set. At each time the crew leader is reminded to text the crew, and the person chosen on the job (or the owners) to text the sales rep and crew leader.
               </p>
             </div>
             <CrewReminders reminders={crewSettings.reminders} timeZone={crewSettings.timeZone} />

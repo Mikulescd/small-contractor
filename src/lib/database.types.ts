@@ -529,6 +529,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notifications": {
+                  Row: {
+                    "body": string,"company_id": string,"created_at": string,"dedupe_key": string | null,"id": string,"job_id": string,"kind": string,"read_at": string | null,"title": string,"user_id": string,"visit_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"company_id": string,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"job_id": string,"kind": string,"read_at"?: string | null,"title": string,"user_id": string,"visit_id"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"company_id"?: string,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"job_id"?: string,"kind"?: string,"read_at"?: string | null,"title"?: string,"user_id"?: string,"visit_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_company_id_user_id_fkey"
+      columns: ["company_id","user_id"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["company_id","user_id"]
+    },{
+      foreignKeyName: "notifications_job_id_company_id_fkey"
+      columns: ["job_id","company_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "notifications_visit_id_job_id_company_id_fkey"
+      columns: ["visit_id","job_id","company_id"]
+isOneToOne: false
+      referencedRelation: "job_visits"
+      referencedColumns: ["id","job_id","company_id"]
+    }
+                  ]
                 },"properties": {
                   Row: {
                     "city": string | null,"company_id": string,"contact_id": string,"created_at": string,"id": string,"lat": number | null,"lng": number | null,"state": string | null,"street": string,"updated_at": string,"zip": string | null
@@ -670,6 +708,9 @@ isOneToOne: false
 "job_file_object_access":
 { Args: { "p_for_delete"?: boolean,"p_name": string,"p_owner_id"?: string }; Returns: boolean
                            },
+"job_text_senders":
+{ Args: { "p_job_id": string }; Returns: string[]
+                           },
 "log_schedule_change":
 { Args: { "p_body": string,"p_company_id": string,"p_job_id": string }; Returns: undefined
                            },
@@ -698,6 +739,17 @@ isOneToOne: false
                            },
 "seed_default_job_stages":
 { Args: { "p_company_id": string }; Returns: undefined
+                           },
+"send_crew_reminders":
+{ Args: { "p_now"?: string }; Returns: number
+                           },
+"visit_leaders":
+{ Args: { "p_crew_id": string,"p_job_id": string }; Returns: {
+              "crew_id": string,"has_crew": boolean,"user_id": string
+            }[]
+                           },
+"visit_recipients":
+{ Args: { "p_crew_id": string,"p_job_id": string }; Returns: string[]
                            }
           }
           Enums: {

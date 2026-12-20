@@ -243,7 +243,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="grid grid-cols-1 gap-3">
+    <section id={title.toLowerCase().replace(/[^a-z]+/g, "-")} aria-label={title} className="grid scroll-mt-4 grid-cols-1 gap-3">
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>

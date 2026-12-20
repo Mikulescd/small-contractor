@@ -72,6 +72,9 @@ insert into job_visits (company_id, job_id, crew_id, start_date, end_date) value
 insert into visit_texts (company_id, job_id, visit_id, audience)
 select company_id, job_id, id, 'crew' from job_visits
 where company_id in ('f0000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000b');
+insert into notifications (company_id, user_id, job_id, kind, title, body) values
+  ('f0000000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000001', 'fe000000-0000-4000-a000-00000000000a', 'reminder', 'A job', 'A'),
+  ('f0000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000001', 'fe000000-0000-4000-a000-00000000000b', 'reminder', 'B job', 'B');
 insert into job_inspections (job_id, company_id, final_date) values
   ('fe000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', '2027-01-12'), ('fe000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', '2027-01-12');
 insert into company_settings (company_id, training_url) values
@@ -252,7 +255,7 @@ select is(
    where p.pronamespace = 'public'::regnamespace and p.prosecdef),
   array['accept_invitation', 'can_access_contact', 'can_access_job', 'can_see_all_jobs', 'companies_after_insert',
         'create_company', 'crew_bookings', 'get_invitation', 'has_permission', 'has_role', 'integration_credentials_delete_secret',
-        'is_admin', 'is_assigned_to_job', 'is_staff', 'job_file_object_access', 'job_inspections_log', 'job_visits_log', 'jobs_assign_creator',
+        'is_admin', 'is_assigned_to_job', 'is_staff', 'job_file_object_access', 'job_inspections_log', 'job_visits_log', 'job_visits_notify', 'jobs_assign_creator',
         'jobs_log_stage_change', 'my_assigned_contact_ids', 'my_assigned_property_ids', 'my_company_ids', 'my_invitations',
         'save_integration_credentials', 'seed_default_job_stages']::text[],
   'SECURITY DEFINER functions (they skip RLS) match the reviewed list — review any new one for tenant leaks, then add it here');

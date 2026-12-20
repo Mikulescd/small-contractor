@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 
 import { NAV_ITEMS, isActive } from "./nav-items";
+import { UnreadBadge } from "./unread-badge";
 
 /** Phone tab bar. Hidden on desktop (md and up), where the sidebar takes over. */
 export function BottomNav() {
@@ -30,8 +31,8 @@ function BottomNavView({ pathname }: { pathname: string }) {
       data-testid="bottom-nav"
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="grid grid-cols-4">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      <ul className="grid grid-cols-5">
+        {NAV_ITEMS.map(({ href, label, icon: Icon, badge }) => {
           const active = isActive(pathname, href);
           return (
             <li key={href}>
@@ -39,12 +40,17 @@ function BottomNavView({ pathname }: { pathname: string }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium",
+                  "relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium",
                   active ? "text-primary" : "text-muted-foreground",
                 )}
               >
                 <Icon className="size-6" aria-hidden />
                 {label}
+                {badge ? (
+                  <span className="absolute top-1.5 left-1/2 ml-1">
+                    <UnreadBadge pathname={pathname} />
+                  </span>
+                ) : null}
               </Link>
             </li>
           );
