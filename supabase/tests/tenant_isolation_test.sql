@@ -69,6 +69,9 @@ insert into job_crews (job_id, crew_id, company_id) values
 insert into job_visits (company_id, job_id, crew_id, start_date, end_date) values
   ('f0000000-0000-4000-a000-00000000000a', 'fe000000-0000-4000-a000-00000000000a', 'ff000000-0000-4000-a000-00000000000a', '2027-01-05', '2027-01-06'),
   ('f0000000-0000-4000-a000-00000000000b', 'fe000000-0000-4000-a000-00000000000b', 'ff000000-0000-4000-a000-00000000000b', '2027-01-05', '2027-01-06');
+insert into visit_texts (company_id, job_id, visit_id, audience)
+select company_id, job_id, id, 'crew' from job_visits
+where company_id in ('f0000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000b');
 insert into job_inspections (job_id, company_id, final_date) values
   ('fe000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', '2027-01-12'), ('fe000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', '2027-01-12');
 insert into company_settings (company_id, training_url) values

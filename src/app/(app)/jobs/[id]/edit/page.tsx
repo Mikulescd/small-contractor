@@ -11,6 +11,7 @@ import type { JobType } from "@/lib/jobs/constants";
 import { centsToInput } from "@/lib/money";
 
 import { deleteJob } from "../../actions";
+import { senderValue } from "@/lib/schedule/texts";
 
 export const metadata = { title: "Edit job · ContractorCRM" };
 
@@ -37,6 +38,7 @@ export default async function EditJobPage({ params }: PageProps<"/jobs/[id]/edit
             isInsurance: job.is_insurance,
             estimatedValue: centsToInput(job.estimated_value_cents),
             ownerUserId: job.owner_user_id ?? "",
+            textSender: senderValue(job, members),
             insuranceCarrier: job.insurance_carrier ?? "",
             claimNumber: job.claim_number ?? "",
             policyNumber: job.policy_number ?? "",

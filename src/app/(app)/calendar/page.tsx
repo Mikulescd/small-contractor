@@ -7,16 +7,23 @@ import { CrewFilter } from "@/components/schedule/crew-filter";
 import { MySchedule } from "@/components/schedule/my-schedule";
 import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership, type CurrentMembership } from "@/lib/auth/session";
-import { listCrews } from "@/lib/crews/queries";
+import { formatAddress } from "@/lib/contacts/format";
+import type { Crew } from "@/lib/crews/people";
+import { listCrewPeople, listCrews } from "@/lib/crews/queries";
 import { listMembers } from "@/lib/jobs/queries";
 import { addDays, addMonths, formatDays, formatMonth, isDay, monthDays, weekDays } from "@/lib/schedule/dates";
 import {
   canScheduleJobs,
   companyToday,
+  getOpenedTexts,
+  getTextWording,
+  jobStartDates,
   listJobsNeedingDates,
   listSchedule,
   myScheduleKeys,
+  type ScheduledVisit,
 } from "@/lib/schedule/queries";
+import { textDrafts } from "@/lib/schedule/texts";
 
 export const metadata = { title: "Calendar · ContractorCRM" };
 
@@ -57,7 +64,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
           </nav>
         ) : null}
         {view === "mine" ? (
-          <Mine companyId={me.membership.companyId} userId={me.id} today={today} />
+          <Mine me={me.membership} userId={me.id} today={today} />
         ) : (
           <Office me={me.membership} view={view} date={date} today={today} crew={crew} href={href} />
         )}
@@ -66,19 +73,55 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   );
 }
 
-async function Mine({ companyId, userId, today }: { companyId: string; userId: string; today: string }) {
+async function Mine({ me, userId, today }: { me: CurrentMembership; userId: string; today: string }) {
+  const { companyId } = me;
   const [schedule, mine, crews] = await Promise.all([
     listSchedule(companyId, today, addDays(today, MY_DAYS_AHEAD)),
     myScheduleKeys(companyId, userId),
     listCrews(companyId),
   ]);
+  const visits = schedule.visits.filter((v) => mine.jobIds.has(v.jobId) || (v.crewId !== null && mine.crewIds.has(v.crewId)));
   return (
     <MySchedule
       today={today}
-      visits={schedule.visits.filter((v) => mine.jobIds.has(v.jobId) || (v.crewId !== null && mine.crewIds.has(v.crewId)))}
+      visits={visits}
       inspections={schedule.inspections.filter((i) => i.kind === "final" && i.inspectorId === userId)}
       crewNames={Object.fromEntries(crews.map((c) => [c.id, c.name]))}
+      texts={await leaderTexts(me, userId, crews, visits)}
     />
+  );
+}
+
+/** Texts to the crews I lead, by visit id. */
+async function leaderTexts(me: CurrentMembership, userId: string, crews: Crew[], visits: ScheduledVisit[]) {
+  const led = visits.filter((v) => crews.some((c) => c.id === v.crewId && c.leaderKey === `user:${userId}`));
+  if (led.length === 0) return {};
+  const [{ people }, members, templates, starts] = await Promise.all([
+    listCrewPeople(me.companyId),
+    listMembers(),
+    getTextWording(me.companyId),
+    jobStartDates(me.companyId, [...new Set(led.map((v) => v.jobId))]),
+  ]);
+  const opened = await getOpenedTexts(me.companyId, led, Object.fromEntries(members.map((m) => [m.userId, m.name])));
+  return Object.fromEntries(
+    led.map((v) => [
+      v.id,
+      textDrafts({
+        me: { id: userId, role: me.role, companyName: me.companyName },
+        visit: v,
+        job: {
+          customer: v.customer,
+          address: v.address && formatAddress(v.address),
+          salesRepId: v.salesRepId,
+          startDate: starts[v.jobId] ?? v.startDate,
+          crewIds: [], // these visits all have a crew
+        },
+        crews,
+        people,
+        templates,
+        opened: opened[v.id] ?? {},
+      }).filter((d) => d.audience === "crew"),
+    ]),
   );
 }
 

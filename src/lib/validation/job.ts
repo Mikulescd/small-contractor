@@ -18,6 +18,8 @@ export const jobSchema = z
     isInsurance: z.boolean(),
     estimatedValue: money("an amount"),
     ownerUserId: optionalUuid,
+    /** "" (the owners), "role:admin", "role:office" or "user:<uuid>" */
+    textSender: z.string().regex(/^(role:(admin|office)|user:[0-9a-f-]{36})?$/i, "Pick an option"),
     insuranceCarrier: optionalText(100, "Carrier"),
     claimNumber: optionalText(100, "Claim number"),
     policyNumber: optionalText(100, "Policy number"),
@@ -41,6 +43,7 @@ export const EMPTY_JOB: Omit<JobInput, "contactId"> = {
   isInsurance: false,
   estimatedValue: "",
   ownerUserId: "",
+  textSender: "",
   insuranceCarrier: "",
   claimNumber: "",
   policyNumber: "",

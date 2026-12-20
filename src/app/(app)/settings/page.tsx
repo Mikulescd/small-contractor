@@ -8,6 +8,7 @@ import { CrewReminders } from "@/components/settings/crew-reminders";
 import { DocusignForm } from "@/components/settings/docusign-form";
 import { PermissionSwitch } from "@/components/settings/permission-switch";
 import { SettingsMenu } from "@/components/settings/settings-menu";
+import { TextWording } from "@/components/settings/text-wording";
 import { TrainingLinkForm } from "@/components/settings/training-link-form";
 import { WorkerLeadersSwitch } from "@/components/settings/worker-leaders-switch";
 import {
@@ -21,6 +22,7 @@ import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
 import { listCrews, listCrewWorkers } from "@/lib/crews/queries";
+import { getTextWording } from "@/lib/schedule/queries";
 import {
   getCompanyProfile,
   getCrewSettings,
@@ -35,7 +37,7 @@ export default async function SettingsPage() {
   const { membership } = await requireMembership();
   if (!isAdminRole(membership.role)) redirect("/more");
   const canEdit = membership.role === "owner";
-  const [switches, trainingUrl, docusign, company, crewSettings, crews, crewWorkers] = await Promise.all([
+  const [switches, trainingUrl, docusign, company, crewSettings, crews, crewWorkers, wording] = await Promise.all([
     Promise.all(
       SWITCHABLE_PERMISSIONS.map(async (permission) => ({
         permission,
@@ -48,6 +50,7 @@ export default async function SettingsPage() {
     getCrewSettings(membership.companyId),
     listCrews(membership.companyId),
     listCrewWorkers(membership.companyId),
+    getTextWording(membership.companyId),
   ]);
 
   const workerLeaders = crews.flatMap((c) => {
@@ -97,12 +100,24 @@ export default async function SettingsPage() {
             ))}
           </div>
         </SettingsMenu>
-        <SettingsMenu title="Crew settings" description="Crew leaders and reminders">
+        <SettingsMenu title="Crew settings" description="Crew leaders, text messages and reminders">
           <section aria-labelledby="crew-leaders-heading" className="grid gap-2">
             <h3 id="crew-leaders-heading" className="font-semibold">
               Crew leaders
             </h3>
             <WorkerLeadersSwitch allowed={crewSettings.workerLeadersAllowed} leading={workerLeaders} />
+          </section>
+          <section aria-labelledby="text-wording-heading" className="grid grid-cols-1 gap-4 border-t pt-4">
+            <div className="grid gap-1">
+              <h3 id="text-wording-heading" className="font-semibold">
+                Text messages
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                What the text buttons on a job&apos;s work dates fill in. Job details in {"{ }"} are filled in for each job.
+              </p>
+            </div>
+            <TextWording audience="leaders" saved={wording.leaders} companyName={membership.companyName} />
+            <TextWording audience="crew" saved={wording.crew} companyName={membership.companyName} />
           </section>
           <section aria-labelledby="crew-reminders-heading" className="grid gap-4 border-t pt-4">
             <div className="grid gap-1">
@@ -110,7 +125,7 @@ export default async function SettingsPage() {
                 Crew reminders
               </h3>
               <p className="text-sm text-muted-foreground">
-                Set these up now. Messages start once the schedule and crew texting are added to the app.
+                Set these up now. Reminders start once notices are added to the app.
               </p>
             </div>
             <CrewReminders reminders={crewSettings.reminders} timeZone={crewSettings.timeZone} />

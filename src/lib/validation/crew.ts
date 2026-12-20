@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { MAX_REMINDER_DAYS, REMINDER_TIMES, TIME_ZONE_IDS } from "@/lib/crews/reminders";
+import { MAX_TEXT_LENGTH, unknownDetail } from "@/lib/schedule/texts";
 import { email, phone } from "@/lib/validation/contact";
 
 export const crewNameSchema = z.object({
@@ -23,5 +24,15 @@ export const crewReminderSchema = z.object({
   time: z.enum(REMINDER_TIMES as [string, ...string[]]),
 });
 export type CrewReminderInput = z.infer<typeof crewReminderSchema>;
+
+export const textWordingSchema = z
+  .string()
+  .trim()
+  .min(1, "Write a message first")
+  .max(MAX_TEXT_LENGTH, "Message is too long")
+  .superRefine((v, ctx) => {
+    const unknown = unknownDetail(v);
+    if (unknown) ctx.addIssue({ code: "custom", message: `${unknown} isn't a job detail. Use the buttons to add one.` });
+  });
 
 export const timeZoneSchema = z.enum(TIME_ZONE_IDS);

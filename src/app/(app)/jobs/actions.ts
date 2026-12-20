@@ -6,9 +6,11 @@ import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { FILE_BUCKET } from "@/lib/files/rules";
 import { defaultJobTitle } from "@/lib/jobs/constants";
+import { listMembers } from "@/lib/jobs/queries";
 import { parseMoneyToCents } from "@/lib/money";
 import { revalidateApp } from "@/lib/revalidate";
 import { companyToday, crewBookingWarnings } from "@/lib/schedule/queries";
+import { senderColumns, senderMembers } from "@/lib/schedule/texts";
 import { createClient } from "@/lib/supabase/server";
 import { jobSchema, moveStageSchema, noteSchema, type JobInput, type NoteInput } from "@/lib/validation/job";
 import { nullIfEmpty } from "@/lib/validation/contact";
@@ -37,6 +39,12 @@ async function jobColumns(input: JobInput, companyId: string) {
   // The address must belong to the chosen contact.
   if (input.propertyId && property?.contact_id !== input.contactId) return null;
 
+  // Only someone who may text the sales rep and leader. Anyone else falls back to the owners.
+  const sender = senderColumns(input.textSender);
+  if (sender.text_sender_user_id && !senderMembers(await listMembers()).some((m) => m.userId === sender.text_sender_user_id)) {
+    sender.text_sender_user_id = null;
+  }
+
   const insurance = input.isInsurance;
   return {
     contact_id: input.contactId,
@@ -46,6 +54,7 @@ async function jobColumns(input: JobInput, companyId: string) {
     is_insurance: insurance,
     estimated_value_cents: parseMoneyToCents(input.estimatedValue) ?? null,
     owner_user_id: nullIfEmpty(input.ownerUserId),
+    ...sender,
     // Insurance details only make sense on insurance jobs.
     insurance_carrier: insurance ? nullIfEmpty(input.insuranceCarrier) : null,
     claim_number: insurance ? nullIfEmpty(input.claimNumber) : null,

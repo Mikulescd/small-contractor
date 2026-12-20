@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { formatClock } from "@/lib/crews/reminders";
 import { formatDay, formatDays } from "@/lib/schedule/dates";
 import type { JobSchedule } from "@/lib/schedule/queries";
+import type { TextDraft } from "@/lib/schedule/texts";
 
 import { InspectionForm } from "./inspection-form";
+import { TextButtons } from "./text-buttons";
 import { VisitForm, type CrewOption } from "./visit-form";
 
 type Props = {
@@ -22,10 +24,12 @@ type Props = {
   members: { userId: string; name: string }[];
   salesRep: string | null;
   canSchedule: boolean;
+  /** Texts I may open, by visit id. */
+  texts: Record<string, TextDraft[]>;
 };
 
 /** Work dates and inspections on the job page. Everyone who sees the job sees them. */
-export function JobSchedulePanel({ jobId, schedule, crews, defaultCrewId, members, salesRep, canSchedule }: Props) {
+export function JobSchedulePanel({ jobId, schedule, crews, defaultCrewId, members, salesRep, canSchedule, texts }: Props) {
   const [open, setOpen] = useState<string | null>(null); // a visit id, "new" or "inspections"
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +72,7 @@ export function JobSchedulePanel({ jobId, schedule, crews, defaultCrewId, member
                       </p>
                       {v.notes ? <p className="break-words whitespace-pre-wrap">{v.notes}</p> : null}
                     </div>
+                    <TextButtons drafts={texts[v.id] ?? []} />
                     {canSchedule ? (
                       <div className="grid grid-cols-2 gap-2">
                         <Button type="button" variant="outline" size="touch" disabled={pending} onClick={() => setOpen(v.id)}>

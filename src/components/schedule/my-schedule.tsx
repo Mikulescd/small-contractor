@@ -5,12 +5,16 @@ import { formatAddress, mapsUrl } from "@/lib/contacts/format";
 import { formatClock } from "@/lib/crews/reminders";
 import { daysBetween, formatDay, formatDays } from "@/lib/schedule/dates";
 import type { ScheduledInspection, ScheduledVisit } from "@/lib/schedule/queries";
+import type { TextDraft } from "@/lib/schedule/texts";
+
+import { TextButtons } from "./text-buttons";
 
 type Item = Pick<ScheduledVisit, "jobId" | "title" | "customer" | "address" | "notes"> & {
   key: string;
   start: string;
   when: string;
   detail: string;
+  texts: TextDraft[];
 };
 
 type Props = {
@@ -18,10 +22,12 @@ type Props = {
   visits: ScheduledVisit[];
   inspections: ScheduledInspection[];
   crewNames: Record<string, string>;
+  /** Texts to the crews I lead, by visit id. */
+  texts: Record<string, TextDraft[]>;
 };
 
 /** What I'm on today and next, with directions. */
-export function MySchedule({ today, visits, inspections, crewNames }: Props) {
+export function MySchedule({ today, visits, inspections, crewNames, texts }: Props) {
   const items: Item[] = [
     ...visits.map((v) => {
       const length = daysBetween(v.startDate, v.endDate) + 1;
@@ -35,6 +41,7 @@ export function MySchedule({ today, visits, inspections, crewNames }: Props) {
         detail: [v.crewId && crewNames[v.crewId], v.arrivalTime && `Arrive ${formatClock(v.arrivalTime)}`]
           .filter(Boolean)
           .join(" · "),
+        texts: texts[v.id] ?? [],
       };
     }),
     ...inspections.map((i) => ({
@@ -44,6 +51,7 @@ export function MySchedule({ today, visits, inspections, crewNames }: Props) {
       when: i.date === today ? "" : formatDay(i.date),
       detail: i.time ? `Final inspection · ${formatClock(i.time)}` : "Final inspection",
       notes: null,
+      texts: [],
     })),
   ].sort((a, b) => a.start.localeCompare(b.start));
 
@@ -100,6 +108,7 @@ function Group({ title, day, empty, items }: { title: string; day?: string; empt
                   </a>
                 ) : null}
               </div>
+              <TextButtons drafts={i.texts} />
             </li>
           ))}
         </ul>

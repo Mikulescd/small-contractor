@@ -45,6 +45,8 @@ const format = (day: string, options: Intl.DateTimeFormatOptions) =>
 
 /** "Mon, Jan 5" */
 export const formatDay = (day: string) => format(day, { weekday: "short", month: "short", day: "numeric" });
+/** "Monday, January 5" */
+export const formatLongDay = (day: string) => format(day, { weekday: "long", month: "long", day: "numeric" });
 /** "January 2027" */
 export const formatMonth = (day: string) => format(day, { month: "long", year: "numeric" });
 /** "Mon, Jan 5 – Wed, Jan 7", or one day */

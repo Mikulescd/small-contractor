@@ -10,13 +10,15 @@ import { FormField, FormMessage } from "@/components/form-field";
 import { FormSection } from "@/components/form-section";
 import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
+import type { UserRole } from "@/lib/auth/types";
 import { formatAddress } from "@/lib/contacts/format";
 import { JOB_TYPES, JOB_TYPE_LABELS } from "@/lib/jobs/constants";
+import { OWNERS_SEND, SENDER_ROLE_LABELS, SENDER_ROLES, senderMembers } from "@/lib/schedule/texts";
 import { cn } from "@/lib/utils";
 import { jobSchema, type JobInput } from "@/lib/validation/job";
 
 type Property = { id: string; street: string; city: string | null; state: string | null; zip: string | null };
-type Member = { userId: string; name: string };
+type Member = { userId: string; name: string; role: UserRole };
 
 type JobFormProps = {
   contactName: string;
@@ -103,6 +105,27 @@ export function JobForm({ contactName, properties, members, defaultValues, jobId
             </option>
           ))}
         </SelectField>
+        <div className="grid grid-cols-1 gap-2">
+          <SelectField
+            id="textSender"
+            label="Who texts the sales rep and crew leader"
+            error={errors.textSender?.message}
+            {...form.register("textSender")}
+          >
+            <option value="">{OWNERS_SEND}</option>
+            {SENDER_ROLES.map((r) => (
+              <option key={r} value={`role:${r}`}>
+                {SENDER_ROLE_LABELS[r]}
+              </option>
+            ))}
+            {senderMembers(members).map((m) => (
+              <option key={m.userId} value={`user:${m.userId}`}>
+                {m.name}
+              </option>
+            ))}
+          </SelectField>
+          <p className="text-sm text-muted-foreground">They&apos;ll be reminded to text, once reminders start.</p>
+        </div>
       </FormSection>
 
       {isInsurance ? (

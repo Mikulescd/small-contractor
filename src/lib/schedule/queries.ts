@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { isStaffRole } from "@/lib/auth/roles";
 import type { CurrentMembership } from "@/lib/auth/session";
 import { bookingWarning, todayIn } from "@/lib/schedule/dates";
+import { DEFAULT_TEXTS, type OpenedText, type TextAudience } from "@/lib/schedule/texts";
 import { hasPermission } from "@/lib/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -36,7 +37,7 @@ export async function listSchedule(companyId: string, from: string, to: string) 
   const [visits, inspections] = await Promise.all([
     supabase
       .from("job_visits")
-      .select(`id, job_id, crew_id, start_date, end_date, arrival_time, notes, jobs(${JOB})`)
+      .select(`id, job_id, crew_id, start_date, end_date, arrival_time, notes, updated_at, jobs(${JOB})`)
       .eq("company_id", companyId)
       .lte("start_date", to)
       .gte("end_date", from)
@@ -62,6 +63,8 @@ export async function listSchedule(companyId: string, from: string, to: string) 
       endDate: v.end_date,
       arrivalTime: v.arrival_time?.slice(0, 5) ?? null,
       notes: v.notes,
+      updatedAt: v.updated_at,
+      salesRepId: v.jobs?.owner_user_id ?? null,
       title: v.jobs?.title ?? "",
       customer: v.jobs?.contacts?.display_name ?? null,
       address: v.jobs?.properties ?? null,
@@ -152,7 +155,7 @@ export async function getJobSchedule(companyId: string, jobId: string) {
   const [visits, inspection] = await Promise.all([
     supabase
       .from("job_visits")
-      .select("id, crew_id, start_date, end_date, arrival_time, notes")
+      .select("id, crew_id, start_date, end_date, arrival_time, notes, updated_at")
       .eq("company_id", companyId)
       .eq("job_id", jobId)
       .order("start_date")
@@ -174,6 +177,7 @@ export async function getJobSchedule(companyId: string, jobId: string) {
       endDate: v.end_date,
       arrivalTime: v.arrival_time?.slice(0, 5) ?? null,
       notes: v.notes,
+      updatedAt: v.updated_at,
     })),
     inspection: {
       customerDate: inspection.data?.customer_date ?? null,
@@ -185,6 +189,57 @@ export async function getJobSchedule(companyId: string, jobId: string) {
 }
 export type JobSchedule = Awaited<ReturnType<typeof getJobSchedule>>;
 export type JobVisit = JobSchedule["visits"][number];
+
+/** This company's wording for the two texts, or the starting wording. */
+export async function getTextWording(companyId: string): Promise<Record<TextAudience, string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("companies").select("leader_text, crew_text").eq("id", companyId).single();
+  if (error) throw new Error(`Could not load the text wording: ${error.message}`);
+  return { leaders: data.leader_text ?? DEFAULT_TEXTS.leaders, crew: data.crew_text ?? DEFAULT_TEXTS.crew };
+}
+
+type OpenedTexts = Record<string, Partial<Record<TextAudience, OpenedText>>>;
+
+/** Who last opened each visit's texts, by visit id. `names`: teammates by user id. */
+export async function getOpenedTexts(
+  companyId: string,
+  visits: { id: string; updatedAt: string }[],
+  names: Record<string, string>,
+): Promise<OpenedTexts> {
+  if (visits.length === 0) return {};
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("visit_texts")
+    .select("visit_id, audience, opened_by, opened_at")
+    .eq("company_id", companyId)
+    .in("visit_id", visits.map((v) => v.id))
+    .order("opened_at"); // the last one wins
+  if (error) throw new Error(`Could not load opened texts: ${error.message}`);
+  const changedAt = new Map(visits.map((v) => [v.id, Date.parse(v.updatedAt)]));
+  const opened: OpenedTexts = {};
+  for (const t of data) {
+    (opened[t.visit_id] ??= {})[t.audience as TextAudience] = {
+      by: (t.opened_by && names[t.opened_by]) || "someone",
+      at: t.opened_at,
+      stale: (changedAt.get(t.visit_id) ?? 0) > Date.parse(t.opened_at),
+    };
+  }
+  return opened;
+}
+
+/** The first work day of each of these jobs. */
+export async function jobStartDates(companyId: string, jobIds: string[]): Promise<Record<string, string>> {
+  if (jobIds.length === 0) return {};
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("job_visits")
+    .select("job_id, start_date")
+    .eq("company_id", companyId)
+    .in("job_id", jobIds)
+    .order("start_date", { ascending: false }); // the earliest one wins
+  if (error) throw new Error(`Could not load start dates: ${error.message}`);
+  return Object.fromEntries(data.map((v) => [v.job_id, v.start_date]));
+}
 
 /** The crews I'm on and the jobs I'm assigned to myself, to pick out my own schedule. */
 export async function myScheduleKeys(companyId: string, userId: string) {

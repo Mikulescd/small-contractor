@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "companies": {
                   Row: {
-                    "created_at": string,"email": string | null,"id": string,"logo_path": string | null,"name": string,"phone": string | null,"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
+                    "created_at": string,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"logo_path": string | null,"name": string,"phone": string | null,"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"logo_path"?: string | null,"name": string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
+                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name": string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
+                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
                   }
                   Relationships: [
                     
@@ -461,14 +461,14 @@ isOneToOne: false
                   ]
                 },"jobs": {
                   Row: {
-                    "adjuster_name": string | null,"adjuster_phone": string | null,"claim_number": string | null,"company_id": string,"contact_id": string,"created_at": string,"created_by": string | null,"date_of_loss": string | null,"deductible_cents": number | null,"estimated_value_cents": number | null,"id": string,"insurance_carrier": string | null,"is_insurance": boolean,"job_type": string,"lost_reason": string | null,"owner_user_id": string | null,"policy_number": string | null,"property_id": string | null,"stage_id": string,"title": string,"updated_at": string
+                    "adjuster_name": string | null,"adjuster_phone": string | null,"claim_number": string | null,"company_id": string,"contact_id": string,"created_at": string,"created_by": string | null,"date_of_loss": string | null,"deductible_cents": number | null,"estimated_value_cents": number | null,"id": string,"insurance_carrier": string | null,"is_insurance": boolean,"job_type": string,"lost_reason": string | null,"owner_user_id": string | null,"policy_number": string | null,"property_id": string | null,"stage_id": string,"text_sender_role": Database["public"]['Enums']["user_role"] | null,"text_sender_user_id": string | null,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "adjuster_name"?: string | null,"adjuster_phone"?: string | null,"claim_number"?: string | null,"company_id": string,"contact_id": string,"created_at"?: string,"created_by"?: string | null,"date_of_loss"?: string | null,"deductible_cents"?: number | null,"estimated_value_cents"?: number | null,"id"?: string,"insurance_carrier"?: string | null,"is_insurance"?: boolean,"job_type"?: string,"lost_reason"?: string | null,"owner_user_id"?: string | null,"policy_number"?: string | null,"property_id"?: string | null,"stage_id": string,"title": string,"updated_at"?: string
+                    "adjuster_name"?: string | null,"adjuster_phone"?: string | null,"claim_number"?: string | null,"company_id": string,"contact_id": string,"created_at"?: string,"created_by"?: string | null,"date_of_loss"?: string | null,"deductible_cents"?: number | null,"estimated_value_cents"?: number | null,"id"?: string,"insurance_carrier"?: string | null,"is_insurance"?: boolean,"job_type"?: string,"lost_reason"?: string | null,"owner_user_id"?: string | null,"policy_number"?: string | null,"property_id"?: string | null,"stage_id": string,"text_sender_role"?: Database["public"]['Enums']["user_role"] | null,"text_sender_user_id"?: string | null,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "adjuster_name"?: string | null,"adjuster_phone"?: string | null,"claim_number"?: string | null,"company_id"?: string,"contact_id"?: string,"created_at"?: string,"created_by"?: string | null,"date_of_loss"?: string | null,"deductible_cents"?: number | null,"estimated_value_cents"?: number | null,"id"?: string,"insurance_carrier"?: string | null,"is_insurance"?: boolean,"job_type"?: string,"lost_reason"?: string | null,"owner_user_id"?: string | null,"policy_number"?: string | null,"property_id"?: string | null,"stage_id"?: string,"title"?: string,"updated_at"?: string
+                    "adjuster_name"?: string | null,"adjuster_phone"?: string | null,"claim_number"?: string | null,"company_id"?: string,"contact_id"?: string,"created_at"?: string,"created_by"?: string | null,"date_of_loss"?: string | null,"deductible_cents"?: number | null,"estimated_value_cents"?: number | null,"id"?: string,"insurance_carrier"?: string | null,"is_insurance"?: boolean,"job_type"?: string,"lost_reason"?: string | null,"owner_user_id"?: string | null,"policy_number"?: string | null,"property_id"?: string | null,"stage_id"?: string,"text_sender_role"?: Database["public"]['Enums']["user_role"] | null,"text_sender_user_id"?: string | null,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -501,6 +501,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "job_stages"
       referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "jobs_text_sender_fkey"
+      columns: ["company_id","text_sender_user_id"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["company_id","user_id"]
     }
                   ]
                 },"memberships": {
@@ -567,6 +573,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"visit_texts": {
+                  Row: {
+                    "audience": string,"company_id": string,"id": string,"job_id": string,"opened_at": string,"opened_by": string | null,"visit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audience": string,"company_id": string,"id"?: string,"job_id": string,"opened_at"?: string,"opened_by"?: string | null,"visit_id": string
+                  }
+                  Update: {
+                    "audience"?: string,"company_id"?: string,"id"?: string,"job_id"?: string,"opened_at"?: string,"opened_by"?: string | null,"visit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "visit_texts_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "visit_texts_company_id_opened_by_fkey"
+      columns: ["company_id","opened_by"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["company_id","user_id"]
+    },{
+      foreignKeyName: "visit_texts_visit_id_job_id_company_id_fkey"
+      columns: ["visit_id","job_id","company_id"]
+isOneToOne: false
+      referencedRelation: "job_visits"
+      referencedColumns: ["id","job_id","company_id"]
     }
                   ]
                 }

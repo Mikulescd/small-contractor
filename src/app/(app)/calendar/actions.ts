@@ -6,6 +6,7 @@ import { requireMembership } from "@/lib/auth/session";
 import { revalidateApp } from "@/lib/revalidate";
 import { addDays, daysBetween, isDay, weekendWarning } from "@/lib/schedule/dates";
 import { canScheduleJobs, crewBookingWarnings, jobCrewIds } from "@/lib/schedule/queries";
+import type { TextAudience } from "@/lib/schedule/texts";
 import { createClient } from "@/lib/supabase/server";
 import { inspectionSchema, visitSchema, type InspectionInput, type VisitInput } from "@/lib/validation/schedule";
 
@@ -118,6 +119,24 @@ export async function deleteVisit(visitId: string): Promise<{ error: string } | 
     .select("id");
   if (error || !data.length) return { error: "Couldn't remove. Please try again." };
   revalidateApp();
+}
+
+/** Remembers who opened a visit's text, so two people don't both send it. RLS decides who may. */
+export async function noteTextOpened(visitId: string, audience: TextAudience): Promise<void> {
+  const { membership } = await requireMembership();
+  if (!z.uuid().safeParse(visitId).success || (audience !== "leaders" && audience !== "crew")) return;
+  const supabase = await createClient();
+  const { data: visit } = await supabase
+    .from("job_visits")
+    .select("job_id")
+    .eq("company_id", membership.companyId)
+    .eq("id", visitId)
+    .maybeSingle();
+  if (!visit) return;
+  const { error } = await supabase
+    .from("visit_texts")
+    .insert({ company_id: membership.companyId, job_id: visit.job_id, visit_id: visitId, audience });
+  if (!error) revalidateApp();
 }
 
 /** Blank dates are removed. Someone picked as inspector is assigned to the job by the database. */

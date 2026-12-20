@@ -6,8 +6,9 @@ import { isAdminRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { MAX_REMINDERS } from "@/lib/crews/reminders";
 import { revalidateApp } from "@/lib/revalidate";
+import { DEFAULT_TEXTS, type TextAudience } from "@/lib/schedule/texts";
 import { createClient } from "@/lib/supabase/server";
-import { crewReminderSchema, timeZoneSchema, type CrewReminderInput } from "@/lib/validation/crew";
+import { crewReminderSchema, textWordingSchema, timeZoneSchema, type CrewReminderInput } from "@/lib/validation/crew";
 
 type Result = { error: string } | undefined;
 
@@ -61,7 +62,23 @@ export async function setWorkerLeadersAllowed(allowed: boolean): Promise<Result>
   return updateCompany({ worker_leaders_allowed: allowed });
 }
 
-async function updateCompany(values: { time_zone?: string; worker_leaders_allowed?: boolean }): Promise<Result> {
+/** Saving the starting wording clears the company's own, so later improvements to it still apply. */
+export async function saveTextWording(audience: TextAudience, text: string): Promise<Result> {
+  if (audience !== "leaders" && audience !== "crew") return FAILED;
+  const parsed = textWordingSchema.safeParse(text);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const value = parsed.data === DEFAULT_TEXTS[audience] ? null : parsed.data;
+  return updateCompany(audience === "leaders" ? { leader_text: value } : { crew_text: value });
+}
+
+type CompanyValues = {
+  time_zone?: string;
+  worker_leaders_allowed?: boolean;
+  leader_text?: string | null;
+  crew_text?: string | null;
+};
+
+async function updateCompany(values: CompanyValues): Promise<Result> {
   const companyId = await adminCompany();
   if (!companyId) return NOT_ALLOWED;
   const supabase = await createClient();

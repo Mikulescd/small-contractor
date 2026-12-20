@@ -19,7 +19,8 @@ import { jobTypeLabel } from "@/lib/jobs/constants";
 import { listJobFiles } from "@/lib/jobs/files";
 import { getJob, listMembers, listStages } from "@/lib/jobs/queries";
 import { formatCents } from "@/lib/money";
-import { canScheduleJobs, getJobSchedule } from "@/lib/schedule/queries";
+import { canScheduleJobs, companyToday, getJobSchedule, getOpenedTexts, getTextWording } from "@/lib/schedule/queries";
+import { senderLabel, senderValue, textDrafts } from "@/lib/schedule/texts";
 
 export const metadata = { title: "Job · ContractorCRM" };
 
@@ -35,6 +36,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     { people },
     schedule,
     canSchedule,
+    today,
+    wording,
   ] = await Promise.all([
     getJob(id),
     listStages(),
@@ -44,6 +47,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     listCrewPeople(me.membership.companyId),
     getJobSchedule(me.membership.companyId, id),
     canScheduleJobs(me.membership),
+    companyToday(me.membership.companyId),
+    getTextWording(me.membership.companyId),
   ]);
   const canEdit = isStaffRole(me.membership.role);
   const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
@@ -60,6 +65,30 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const contact = job.contacts;
   const property = job.properties;
   const tel = telHref(contact?.phone);
+
+  // Nothing to text about once the work is over or the job is lost.
+  const ahead = job.job_stages?.system_key === "lost" ? [] : schedule.visits.filter((v) => v.endDate >= today);
+  const opened = await getOpenedTexts(me.membership.companyId, ahead, names);
+  const texts = Object.fromEntries(
+    ahead.map((v) => [
+      v.id,
+      textDrafts({
+        me: { id: me.id, role: me.membership.role, companyName: me.membership.companyName },
+        visit: v,
+        job: {
+          customer: contact?.display_name ?? null,
+          address: property && formatAddress(property),
+          salesRepId: job.owner_user_id,
+          startDate: schedule.visits[0].startDate, // soonest first
+          crewIds: assignedCrewIds,
+        },
+        crews,
+        people,
+        templates: wording,
+        opened: opened[v.id] ?? {},
+      }),
+    ]),
+  );
 
   return (
     <>
@@ -123,6 +152,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             members={members.map((m) => ({ userId: m.userId, name: m.name }))}
             salesRep={job.owner_user_id ? (names[job.owner_user_id] ?? null) : null}
             canSchedule={canSchedule}
+            texts={texts}
           />
         </Section>
 
@@ -138,6 +168,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             <Detail label="Payment">{job.is_insurance ? "Insurance" : "Retail"}</Detail>
             <Detail label="Estimated value">{formatCents(job.estimated_value_cents) || "—"}</Detail>
             <Detail label="Sales rep">{job.owner_user_id ? (names[job.owner_user_id] ?? "—") : "Unassigned"}</Detail>
+            <Detail label="Who texts the sales rep and crew leader">{senderLabel(senderValue(job, members), members)}</Detail>
           </dl>
         </Section>
 
