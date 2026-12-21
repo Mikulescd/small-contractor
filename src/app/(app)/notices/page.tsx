@@ -1,4 +1,4 @@
-import { BellIcon, CalendarClockIcon, CalendarXIcon, MessageSquareIcon } from "lucide-react";
+import { BadgePercentIcon, BellIcon, CalendarClockIcon, CalendarXIcon, MessageSquareIcon } from "lucide-react";
 
 import { PageHeader } from "@/components/app-shell/page-header";
 import { LocalTime } from "@/components/local-time";
@@ -20,6 +20,7 @@ const ICONS: Record<NoticeKind, typeof BellIcon> = {
   reminder: BellIcon,
   text_crew: MessageSquareIcon,
   text_leaders: MessageSquareIcon,
+  choose_tier: BadgePercentIcon,
 };
 
 export default async function NoticesPage({ searchParams }: PageProps<"/notices">) {

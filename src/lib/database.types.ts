@@ -233,6 +233,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"invitation_sales_tiers": {
+                  Row: {
+                    "company_id": string,"invitation_id": string,"tier_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"invitation_id": string,"tier_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"invitation_id"?: string,"tier_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invitation_sales_tiers_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invitation_sales_tiers_invitation_id_fkey"
+      columns: ["invitation_id"]
+isOneToOne: true
+      referencedRelation: "invitations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invitation_sales_tiers_tier_id_company_id_fkey"
+      columns: ["tier_id","company_id"]
+isOneToOne: false
+      referencedRelation: "sales_tiers"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
                 },"invitations": {
                   Row: {
                     "company_id": string,"created_at": string,"crew_worker_id": string | null,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"token_hash": string,"updated_at": string
@@ -531,14 +563,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "body": string,"company_id": string,"created_at": string,"dedupe_key": string | null,"id": string,"job_id": string,"kind": string,"read_at": string | null,"title": string,"user_id": string,"visit_id": string | null
+                    "body": string,"company_id": string,"created_at": string,"dedupe_key": string | null,"id": string,"job_id": string | null,"kind": string,"read_at": string | null,"title": string,"user_id": string,"visit_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"company_id": string,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"job_id": string,"kind": string,"read_at"?: string | null,"title": string,"user_id": string,"visit_id"?: string | null
+                    "body": string,"company_id": string,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"job_id"?: string | null,"kind": string,"read_at"?: string | null,"title": string,"user_id": string,"visit_id"?: string | null
                   }
                   Update: {
-                    "body"?: string,"company_id"?: string,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"job_id"?: string,"kind"?: string,"read_at"?: string | null,"title"?: string,"user_id"?: string,"visit_id"?: string | null
+                    "body"?: string,"company_id"?: string,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"job_id"?: string | null,"kind"?: string,"read_at"?: string | null,"title"?: string,"user_id"?: string,"visit_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -633,6 +665,78 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "role_permissions_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sales_rep_tiers": {
+                  Row: {
+                    "company_id": string,"tier_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"tier_id": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"tier_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_rep_tiers_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_rep_tiers_company_id_user_id_fkey"
+      columns: ["company_id","user_id"]
+isOneToOne: true
+      referencedRelation: "memberships"
+      referencedColumns: ["company_id","user_id"]
+    },{
+      foreignKeyName: "sales_rep_tiers_tier_id_company_id_fkey"
+      columns: ["tier_id","company_id"]
+isOneToOne: false
+      referencedRelation: "sales_tiers"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"sales_settings": {
+                  Row: {
+                    "company_id": string,"reps_see_tier": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"reps_see_tier"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"reps_see_tier"?: boolean,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_settings_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sales_tiers": {
+                  Row: {
+                    "company_id": string,"created_at": string,"id": string,"name": string,"rate_bp": number,"retired_at": string | null,"updated_at": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"id"?: string,"name": string,"rate_bp": number,"retired_at"?: string | null,"updated_at"?: string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"rate_bp"?: number,"retired_at"?: string | null,"updated_at"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_tiers_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: false
       referencedRelation: "companies"
@@ -762,6 +866,9 @@ isOneToOne: false
                            },
 "remove_gone_push_subscriptions":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"sales_reps_see_tier":
+{ Args: { "p_company_id": string }; Returns: boolean
                            },
 "save_integration_credentials":
 { Args: { "p_company_id": string,"p_config": Json,"p_provider": string,"p_secret"?: string }; Returns: undefined

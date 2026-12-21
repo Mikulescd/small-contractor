@@ -20,7 +20,9 @@ insert into auth.users (id, email, aud, role) values
   ('fa000000-0000-4000-a000-000000000001', 'iso-owner-a@test.local', 'authenticated', 'authenticated'),
   ('fa000000-0000-4000-a000-000000000002', 'iso-crew-a@test.local',  'authenticated', 'authenticated'),
   ('fb000000-0000-4000-a000-000000000001', 'iso-owner-b@test.local', 'authenticated', 'authenticated'),
-  ('fb000000-0000-4000-a000-000000000002', 'iso-crew-b@test.local',  'authenticated', 'authenticated');
+  ('fb000000-0000-4000-a000-000000000002', 'iso-crew-b@test.local',  'authenticated', 'authenticated'),
+  ('fa000000-0000-4000-a000-000000000003', 'iso-sales-a@test.local', 'authenticated', 'authenticated'),
+  ('fb000000-0000-4000-a000-000000000003', 'iso-sales-b@test.local', 'authenticated', 'authenticated');
 
 insert into companies (id, name) values
   ('f0000000-0000-4000-a000-00000000000a', 'Iso A Roofing'),
@@ -29,7 +31,9 @@ insert into memberships (company_id, user_id, role) values
   ('f0000000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000001', 'owner'),
   ('f0000000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000002', 'crew'),
   ('f0000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000001', 'owner'),
-  ('f0000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000002', 'crew');
+  ('f0000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000002', 'crew'),
+  ('f0000000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000003', 'sales'),
+  ('f0000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000003', 'sales');
 
 insert into contacts (id, company_id, first_name, phone) values
   ('fc000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', 'Alma', '3035550001'),
@@ -87,6 +91,20 @@ insert into integration_credentials (company_id, provider, secret_id) values
 insert into invitations (company_id, email, role, token_hash) values
   ('f0000000-0000-4000-a000-00000000000a', 'invitee-a@test.local', 'crew', encode(sha256('iso-a'::bytea), 'hex')),
   ('f0000000-0000-4000-a000-00000000000b', 'invitee-b@test.local', 'crew', encode(sha256('iso-b'::bytea), 'hex'));
+insert into invitations (id, company_id, email, role, token_hash) values
+  ('fb200000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', 'rep-a@test.local', 'sales', encode(sha256('iso-rep-a'::bytea), 'hex')),
+  ('fb200000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', 'rep-b@test.local', 'sales', encode(sha256('iso-rep-b'::bytea), 'hex'));
+insert into sales_tiers (id, company_id, name, rate_bp) values
+  ('fb300000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', 'A tier', 1000),
+  ('fb300000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', 'B tier', 1000);
+insert into sales_rep_tiers (company_id, user_id, tier_id) values
+  ('f0000000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000003', 'fb300000-0000-4000-a000-00000000000a'),
+  ('f0000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000003', 'fb300000-0000-4000-a000-00000000000b');
+insert into invitation_sales_tiers (invitation_id, company_id, tier_id) values
+  ('fb200000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', 'fb300000-0000-4000-a000-00000000000a'),
+  ('fb200000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', 'fb300000-0000-4000-a000-00000000000b');
+insert into sales_settings (company_id) values
+  ('f0000000-0000-4000-a000-00000000000a'), ('f0000000-0000-4000-a000-00000000000b');
 
 -- =====================================================================
 -- Probe machinery
@@ -256,11 +274,11 @@ select is(
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.prosecdef),
-  array['accept_invitation', 'can_access_contact', 'can_access_job', 'can_see_all_jobs', 'companies_after_insert',
-        'create_company', 'crew_bookings', 'get_invitation', 'has_permission', 'has_role', 'integration_credentials_delete_secret',
+  array['accept_invitation', 'can_access_contact', 'can_access_job', 'can_see_all_jobs', 'clear_choose_tier_notice', 'companies_after_insert',
+        'create_company', 'crew_bookings', 'get_invitation', 'has_permission', 'has_role', 'integration_credentials_delete_secret', 'invitations_drop_tier',
         'is_admin', 'is_assigned_to_job', 'is_staff', 'job_file_object_access', 'job_inspections_log', 'job_visits_log', 'job_visits_notify', 'jobs_assign_creator',
-        'jobs_log_stage_change', 'my_assigned_contact_ids', 'my_assigned_property_ids', 'my_company_ids', 'my_invitations',
-        'save_integration_credentials', 'seed_default_job_stages']::text[],
+        'jobs_log_stage_change', 'memberships_drop_tier', 'memberships_need_tier', 'my_assigned_contact_ids', 'my_assigned_property_ids', 'my_company_ids', 'my_invitations',
+        'sales_reps_see_tier', 'save_integration_credentials', 'seed_default_job_stages']::text[],
   'SECURITY DEFINER functions (they skip RLS) match the reviewed list — review any new one for tenant leaks, then add it here');
 select is((select array_agg(id) from storage.buckets where public), null, 'no storage bucket is public');
 -- Grants are explicit (0007): hosted projects don't add default grants the way the local stack does.
@@ -279,7 +297,7 @@ select is(
    where p.pronamespace = 'public'::regnamespace
      and p.proname in ('my_company_ids', 'has_role', 'is_staff', 'is_admin', 'is_assigned_to_job',
                        'my_assigned_contact_ids', 'my_assigned_property_ids', 'create_company', 'job_file_object_access',
-                       'has_permission', 'can_see_all_jobs', 'can_access_job', 'can_access_contact', 'can_manage_crews', 'can_schedule_jobs', 'crew_bookings')
+                       'has_permission', 'can_see_all_jobs', 'can_access_job', 'can_access_contact', 'can_manage_crews', 'can_schedule_jobs', 'crew_bookings', 'sales_reps_see_tier')
      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   null, 'authenticated can execute the RLS helpers its policies call');
 

@@ -8,6 +8,8 @@ import { CrewReminders } from "@/components/settings/crew-reminders";
 import { DocusignForm } from "@/components/settings/docusign-form";
 import { PermissionSwitch } from "@/components/settings/permission-switch";
 import { PhoneNoticeKinds } from "@/components/settings/phone-notice-kinds";
+import { RepsSeeTierSwitch } from "@/components/settings/reps-see-tier-switch";
+import { SalesTiers } from "@/components/settings/sales-tiers";
 import { SettingsMenu } from "@/components/settings/settings-menu";
 import { TextWording } from "@/components/settings/text-wording";
 import { TrainingLinkForm } from "@/components/settings/training-link-form";
@@ -23,6 +25,7 @@ import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
 import { listCrews, listCrewWorkers } from "@/lib/crews/queries";
+import { listSalesTiers, repsSeeTier, repTiers } from "@/lib/sales/queries";
 import { getTextWording } from "@/lib/schedule/queries";
 import {
   getCompanyProfile,
@@ -31,6 +34,7 @@ import {
   getTrainingUrl,
   rolesWithPermission,
 } from "@/lib/settings/queries";
+import { listTeam } from "@/lib/team/queries";
 
 export const metadata = { title: "Settings · ContractorCRM" };
 
@@ -38,7 +42,7 @@ export default async function SettingsPage() {
   const { membership } = await requireMembership();
   if (!isAdminRole(membership.role)) redirect("/more");
   const canEdit = membership.role === "owner";
-  const [switches, trainingUrl, docusign, company, crewSettings, crews, crewWorkers, wording] = await Promise.all([
+  const [switches, trainingUrl, docusign, company, crewSettings, crews, crewWorkers, wording, sales] = await Promise.all([
     Promise.all(
       SWITCHABLE_PERMISSIONS.map(async (permission) => ({
         permission,
@@ -52,6 +56,7 @@ export default async function SettingsPage() {
     listCrews(membership.companyId),
     listCrewWorkers(membership.companyId),
     getTextWording(membership.companyId),
+    canEdit ? getSales(membership.companyId) : null,
   ]);
 
   const workerLeaders = crews.flatMap((c) => {
@@ -144,6 +149,22 @@ export default async function SettingsPage() {
             <PhoneNoticeKinds kinds={crewSettings.pushKinds} canEdit={isAdminRole(membership.role)} />
           </section>
         </SettingsMenu>
+        {sales ? (
+          <SettingsMenu title="Sales settings" description="Sales rep tiers and commission rates">
+            <p className="text-sm text-muted-foreground">
+              Only owners see this. Each tier has a commission rate, and each sales rep has one tier. Choose a rep&apos;s
+              tier on the Team page or when you invite them.
+            </p>
+            <SalesTiers tiers={sales.tiers} reps={sales.reps} />
+            <section aria-labelledby="reps-see-tier-heading" className="grid gap-2 border-t pt-4">
+              <h3 id="reps-see-tier-heading" className="font-semibold">
+                What sales reps see
+              </h3>
+              <RepsSeeTierSwitch on={sales.repsSeeTier} />
+              <p className="text-sm text-muted-foreground">They see it under More. They never see anyone else&apos;s.</p>
+            </section>
+          </SettingsMenu>
+        ) : null}
         {canEdit ? (
           <SettingsMenu title="Third-party credentials" description="Keys for services like DocuSign">
             <p className="text-sm text-muted-foreground">
@@ -161,6 +182,22 @@ export default async function SettingsPage() {
       </div>
     </>
   );
+}
+
+/** Tiers with the names of the reps on each (owners only). */
+async function getSales(companyId: string) {
+  const [tiers, tierByUser, team, seeTier] = await Promise.all([
+    listSalesTiers(companyId),
+    repTiers(companyId),
+    listTeam(companyId),
+    repsSeeTier(companyId),
+  ]);
+  const reps: Record<string, string[]> = {};
+  for (const m of team) {
+    const tierId = tierByUser[m.userId];
+    if (tierId) (reps[tierId] ??= []).push(m.fullName ?? m.email ?? "Unnamed member");
+  }
+  return { tiers, reps, repsSeeTier: seeTier };
 }
 
 function RoleCard({ role, children }: { role: UserRole; children: React.ReactNode }) {

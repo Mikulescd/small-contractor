@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UserPlusIcon } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { createInvite } from "@/app/(app)/team/actions";
 import { FormField, FormMessage } from "@/components/form-field";
@@ -11,18 +11,21 @@ import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
 import { ROLE_HINTS, ROLE_LABELS } from "@/lib/auth/roles";
 import type { UserRole } from "@/lib/auth/types";
+import type { SalesTier } from "@/lib/sales/queries";
+import { tierLabel } from "@/lib/sales/rates";
 import { inviteSchema, type InviteInput } from "@/lib/validation/team";
 
 import { InviteLinkBox } from "./invite-link-box";
 
-export function InviteForm({ roles }: { roles: UserRole[] }) {
+export function InviteForm({ roles, tiers }: { roles: UserRole[]; tiers: SalesTier[] }) {
   const [formError, setFormError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ link: string; email: string } | null>(null);
+  const [created, setCreated] = useState<{ link: string; email: string; warning?: string } | null>(null);
   const form = useForm<InviteInput>({
     resolver: zodResolver(inviteSchema),
-    defaultValues: { email: "", phone: "", role: "crew" },
+    defaultValues: { email: "", phone: "", role: "crew", tierId: "" },
   });
   const { errors, isSubmitting } = form.formState;
+  const role = useWatch({ control: form.control, name: "role" });
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
@@ -36,13 +39,14 @@ export function InviteForm({ roles }: { roles: UserRole[] }) {
     return (
       <div className="grid gap-3">
         <InviteLinkBox link={created.link} email={created.email} />
+        {created.warning ? <FormMessage tone="error">{created.warning}</FormMessage> : null}
         <Button
           type="button"
           variant="outline"
           size="touch"
           onClick={() => {
             setCreated(null);
-            form.reset({ email: "", phone: "", role: form.getValues("role") });
+            form.reset({ email: "", phone: "", role: form.getValues("role"), tierId: "" });
           }}
         >
           Invite someone else
@@ -78,6 +82,16 @@ export function InviteForm({ roles }: { roles: UserRole[] }) {
           </option>
         ))}
       </SelectField>
+      {role === "sales" && tiers.length > 0 ? (
+        <SelectField id="inviteTier" label="Sales tier" {...form.register("tierId")}>
+          <option value="">Choose later</option>
+          {tiers.map((t) => (
+            <option key={t.id} value={t.id}>
+              {tierLabel(t)}
+            </option>
+          ))}
+        </SelectField>
+      ) : null}
       {formError ? <FormMessage tone="error">{formError}</FormMessage> : null}
       <Button type="submit" size="touch" disabled={isSubmitting}>
         <UserPlusIcon aria-hidden />

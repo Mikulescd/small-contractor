@@ -8,13 +8,23 @@ import { FormMessage } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { assignableRoles, canManageMember, ROLE_LABELS } from "@/lib/auth/roles";
 import type { UserRole } from "@/lib/auth/types";
+import type { SalesTier } from "@/lib/sales/queries";
 import type { TeamMember } from "@/lib/team/queries";
 
 import { MemberPhone } from "./member-phone";
+import { TierSelect } from "./tier-select";
 
-type Props = { members: TeamMember[]; myRole: UserRole; myUserId: string; canResetPasswords: boolean };
+type Props = {
+  members: TeamMember[];
+  myRole: UserRole;
+  myUserId: string;
+  canResetPasswords: boolean;
+  /** Sales tiers to choose from; null for anyone but owners. */
+  tiers: SalesTier[] | null;
+  tierByUser: Record<string, string>;
+};
 
-export function MemberList({ members, myRole, myUserId, canResetPasswords }: Props) {
+export function MemberList({ members, myRole, myUserId, canResetPasswords, tiers, tierByUser }: Props) {
   return (
     <ul className="grid gap-3" aria-label="Team members">
       {members.map((m) => (
@@ -24,15 +34,24 @@ export function MemberList({ members, myRole, myUserId, canResetPasswords }: Pro
           myRole={myRole}
           isSelf={m.userId === myUserId}
           canResetPassword={canResetPasswords}
+          tiers={tiers}
+          tierId={tierByUser[m.userId] ?? null}
         />
       ))}
     </ul>
   );
 }
 
-type RowProps = { member: TeamMember; myRole: UserRole; isSelf: boolean; canResetPassword: boolean };
+type RowProps = {
+  member: TeamMember;
+  myRole: UserRole;
+  isSelf: boolean;
+  canResetPassword: boolean;
+  tiers: SalesTier[] | null;
+  tierId: string | null;
+};
 
-function MemberRow({ member, myRole, isSelf, canResetPassword }: RowProps) {
+function MemberRow({ member, myRole, isSelf, canResetPassword, tiers, tierId }: RowProps) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [resetSentTo, setResetSentTo] = useState<string | null>(null);
@@ -40,6 +59,8 @@ function MemberRow({ member, myRole, isSelf, canResetPassword }: RowProps) {
   const manageable = canManageMember(myRole, member.role, isSelf);
 
   function changeRole(role: UserRole) {
+    const question = `Change ${name} to ${ROLE_LABELS[role]}? Their sales tier is removed.`;
+    if (tierId && role !== "sales" && !window.confirm(question)) return;
     setError(null);
     startTransition(async () => {
       const result = await changeMemberRole({ membershipId: member.id, role });
@@ -103,6 +124,9 @@ function MemberRow({ member, myRole, isSelf, canResetPassword }: RowProps) {
             Remove
           </Button>
         </div>
+      ) : null}
+      {tiers && member.role === "sales" ? (
+        <TierSelect name={name} tiers={tiers} tierId={tierId} target={{ userId: member.userId }} />
       ) : null}
       {canResetPassword && member.email ? (
         <Button

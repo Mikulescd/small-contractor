@@ -6,7 +6,8 @@ import type { NoticeKind } from "./kinds";
 
 export type Notice = {
   id: string;
-  jobId: string;
+  /** Null for notices about a person rather than a job. */
+  jobId: string | null;
   visitId: string | null;
   kind: NoticeKind;
   title: string;

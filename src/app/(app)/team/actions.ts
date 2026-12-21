@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { setInviteTier } from "@/app/(app)/settings/sales-actions";
 import { assignableRoles, canManageMember, isAdminRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { requestOrigin } from "@/lib/request-origin";
@@ -22,7 +23,7 @@ import {
 } from "@/lib/validation/team";
 
 export type TeamActionResult = { error: string } | undefined;
-export type InviteLinkResult = { error: string; field?: "phone" | "email" } | { link: string; email: string };
+export type InviteLinkResult = { error: string; field?: "phone" | "email" } | { link: string; email: string; warning?: string };
 
 const NOT_ALLOWED = { error: "You don't have permission to do that." };
 const INVITE_DAYS = 7;
@@ -48,21 +49,35 @@ export async function createInvite(input: InviteInput): Promise<InviteLinkResult
 
   const { token, hash } = newInviteToken();
   const supabase = await createClient();
-  const { error } = await supabase.from("invitations").upsert(
-    {
-      company_id: me.membership.companyId,
-      email: parsed.data.email,
-      phone: parsed.data.phone || null,
-      role: parsed.data.role,
-      token_hash: hash,
-      expires_at: newExpiry(),
-    },
-    { onConflict: "company_id,email" },
-  );
+  const { data: invite, error } = await supabase
+    .from("invitations")
+    .upsert(
+      {
+        company_id: me.membership.companyId,
+        email: parsed.data.email,
+        phone: parsed.data.phone || null,
+        role: parsed.data.role,
+        token_hash: hash,
+        expires_at: newExpiry(),
+      },
+      { onConflict: "company_id,email" },
+    )
+    .select("id")
+    .single();
   if (error) return { error: inviteErrorMessage(error) };
 
+  // Owners pick the tier (admins can't see them, so an earlier choice stays). The invite works without it.
+  const tier =
+    me.membership.role === "owner" && parsed.data.role === "sales"
+      ? await setInviteTier(invite.id, parsed.data.tierId || null)
+      : undefined;
+
   revalidateApp();
-  return { link: inviteUrl(await requestOrigin(), token), email: parsed.data.email };
+  return {
+    link: inviteUrl(await requestOrigin(), token),
+    email: parsed.data.email,
+    warning: tier?.error ? `The invite is ready, but its sales tier wasn't saved: ${tier.error}` : undefined,
+  };
 }
 
 /**

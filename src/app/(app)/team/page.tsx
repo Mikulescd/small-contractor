@@ -4,6 +4,7 @@ import { MemberList } from "@/components/team/member-list";
 import { PendingInvites } from "@/components/team/pending-invites";
 import { assignableRoles, isAdminRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
+import { inviteTiers, listSalesTiers, repTiers } from "@/lib/sales/queries";
 import { hasPermission } from "@/lib/settings/queries";
 import { listInvites, listTeam } from "@/lib/team/queries";
 
@@ -13,11 +14,17 @@ export default async function TeamPage() {
   const me = await requireMembership();
   const { role, companyId } = me.membership;
   const admin = isAdminRole(role);
-  const [members, invites, canResetPasswords] = await Promise.all([
+  const owner = role === "owner";
+  const [members, invites, canResetPasswords, allTiers, tierByUser, tierByInvite] = await Promise.all([
     listTeam(companyId),
     admin ? listInvites(companyId) : [],
     hasPermission(me.membership, "send_password_reset"),
+    owner ? listSalesTiers(companyId) : [],
+    owner ? repTiers(companyId) : {},
+    owner ? inviteTiers(companyId) : {},
   ]);
+  // Only owners see tiers and rates.
+  const tiers = owner ? allTiers.filter((t) => !t.retired) : null;
 
   return (
     <>
@@ -34,7 +41,7 @@ export default async function TeamPage() {
                 email or phone matches someone on your crews without a login, their login takes that person&apos;s place.
               </p>
             </div>
-            <InviteForm roles={assignableRoles(role)} />
+            <InviteForm roles={assignableRoles(role)} tiers={tiers ?? []} />
           </section>
         ) : null}
 
@@ -43,7 +50,7 @@ export default async function TeamPage() {
             <h2 id="invites-heading" className="text-lg font-semibold">
               Open invites
             </h2>
-            <PendingInvites invites={invites} />
+            <PendingInvites invites={invites} tiers={tiers} tierByInvite={tierByInvite} />
           </section>
         ) : null}
 
@@ -51,7 +58,14 @@ export default async function TeamPage() {
           <h2 id="members-heading" className="text-lg font-semibold">
             Members ({members.length})
           </h2>
-          <MemberList members={members} myRole={role} myUserId={me.id} canResetPasswords={canResetPasswords} />
+          <MemberList
+            members={members}
+            myRole={role}
+            myUserId={me.id}
+            canResetPasswords={canResetPasswords}
+            tiers={tiers}
+            tierByUser={tierByUser}
+          />
         </section>
       </div>
     </>

@@ -6,7 +6,8 @@ import { requireMembership } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Marks my notice read and returns where it leads: its job, at the work visit if there is one.
+ * Marks my notice read and returns where it leads: its job, at the work visit if there is one,
+ * or the Team page for a notice about a sales rep.
  * If I can no longer open the job (or it isn't my notice), back to Notices.
  */
 export async function noticeTarget(noticeId: string): Promise<string> {
@@ -18,9 +19,11 @@ export async function noticeTarget(noticeId: string): Promise<string> {
     .update({ read_at: new Date().toISOString() })
     .eq("id", noticeId)
     .eq("company_id", membership.companyId)
-    .select("job_id, visit_id")
+    .select("kind, job_id, visit_id")
     .maybeSingle();
   if (!notice) return "/notices";
+  if (notice.kind === "choose_tier") return "/team";
+  if (!notice.job_id) return "/notices";
 
   const { data: job } = await supabase.from("jobs").select("id").eq("id", notice.job_id).maybeSingle();
   if (!job) return "/notices?gone=1";

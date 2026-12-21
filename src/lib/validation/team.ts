@@ -10,6 +10,8 @@ export const inviteSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address").max(254, "Email is too long")),
   phone,
   role,
+  /** Sales reps only, picked by an owner. Blank = choose later. */
+  tierId: z.union([z.uuid(), z.literal("")]).optional(),
 });
 export type InviteInput = z.infer<typeof inviteSchema>;
 

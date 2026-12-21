@@ -60,6 +60,7 @@ export function fixedPermissions(role: UserRole): FixedPermission[] {
       allowed: admin,
     },
     { label: "Change the company profile, crew settings and training link", allowed: admin },
+    { label: "Set sales tiers and rates, and choose each rep's tier", allowed: owner },
     { label: "Change these permissions and third-party credentials", allowed: owner },
   ];
 }

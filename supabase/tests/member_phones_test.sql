@@ -19,6 +19,7 @@ update memberships set email = 'mp-crew@test.local' where user_id = '91000000-00
 alter table memberships disable trigger memberships_phone_guard;
 insert into memberships (company_id, user_id, role, phone) values
   ('90000000-0000-4000-a000-00000000000a', '91000000-0000-4000-a000-000000000004', 'sales', '5550000001');
+set constraints all immediate; -- the sales tier check (0025) waits until commit otherwise
 alter table memberships enable trigger memberships_phone_guard;
 insert into invitations (id, company_id, email, role, token_hash, phone) values
   ('9b000000-0000-4000-a000-000000000001', '90000000-0000-4000-a000-00000000000a', 'mp-join@test.local', 'crew', encode(sha256('mp1'), 'hex'), '555 000 0001');

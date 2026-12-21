@@ -6,18 +6,21 @@ import { ButtonLink } from "@/components/button-link";
 import { buttonVariants } from "@/components/ui/button";
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
+import { myTier } from "@/lib/sales/queries";
+import { tierLabel } from "@/lib/sales/rates";
 import { getCompanyProfile, getTrainingUrl, hasPermission } from "@/lib/settings/queries";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "More · ContractorCRM" };
 
 export default async function MorePage() {
-  const { membership, fullName, email } = await requireMembership();
+  const { id, membership, fullName, email } = await requireMembership();
   // Admins can always read the link (they set it), so check the switch as well.
   const canSeeTraining = await hasPermission(membership, "view_training");
-  const [trainingUrl, company] = await Promise.all([
+  const [trainingUrl, company, tier] = await Promise.all([
     canSeeTraining ? getTrainingUrl(membership.companyId) : null,
     getCompanyProfile(membership.companyId),
+    myTier(membership, id),
   ]);
 
   return (
@@ -44,6 +47,12 @@ export default async function MorePage() {
             <dt className="text-xs text-muted-foreground">Role</dt>
             <dd className="font-medium">{ROLE_LABELS[membership.role]}</dd>
           </div>
+          {tier ? (
+            <div>
+              <dt className="text-xs text-muted-foreground">Your sales tier</dt>
+              <dd className="font-medium break-words">{tierLabel(tier)}</dd>
+            </div>
+          ) : null}
         </dl>
         <ButtonLink href="/team" variant="outline" size="touch" className="justify-between">
           <span className="inline-flex items-center gap-2">

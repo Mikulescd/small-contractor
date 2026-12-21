@@ -172,9 +172,12 @@ test("a signed job waits under Needs dates; picking dates moves it to Scheduled"
   if (!isMobile) {
     // Drag to another weekday, then onto a Saturday and change your mind.
     const thursday = addDays(monday, 3);
+    // The card moves right away; reloading before the save lands would undo it.
+    const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/calendar"));
     await card.dragTo(day(page, thursday));
     const moved = day(page, thursday).getByRole("link", { name: /1 Main St/ });
     await expect(moved).toBeVisible();
+    await (await saved).finished();
     await page.reload();
     await expect(moved).toBeVisible();
     page.once("dialog", (d) => {

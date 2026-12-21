@@ -1,4 +1,4 @@
-export const NOTICE_KINDS = ["scheduled", "changed", "cancelled", "reminder", "text_crew", "text_leaders"] as const;
+export const NOTICE_KINDS = ["scheduled", "changed", "cancelled", "reminder", "text_crew", "text_leaders", "choose_tier"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export const NOTICE_LABELS: Record<NoticeKind, string> = {
@@ -8,6 +8,7 @@ export const NOTICE_LABELS: Record<NoticeKind, string> = {
   reminder: "Reminder",
   text_crew: "Text your crew",
   text_leaders: "Text the sales rep and crew leader",
+  choose_tier: "Choose a sales rep's tier (owners)",
 };
 
 export function isNoticeKind(value: string): value is NoticeKind {
