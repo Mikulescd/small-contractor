@@ -1,10 +1,13 @@
+import type { RepAgreement } from "@/components/agreements/agreement-actions";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { InviteForm } from "@/components/team/invite-form";
 import { MemberList } from "@/components/team/member-list";
 import { PendingInvites } from "@/components/team/pending-invites";
+import { getContractorTemplate, listAgreements } from "@/lib/agreements/queries";
 import { assignableRoles, isAdminRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { inviteTiers, listSalesTiers, repTiers } from "@/lib/sales/queries";
+import { companyToday } from "@/lib/schedule/queries";
 import { hasPermission } from "@/lib/settings/queries";
 import { listInvites, listTeam } from "@/lib/team/queries";
 
@@ -15,14 +18,29 @@ export default async function TeamPage() {
   const { role, companyId } = me.membership;
   const admin = isAdminRole(role);
   const managesSales = await hasPermission(me.membership, "manage_sales");
-  const [members, invites, canResetPasswords, allTiers, tierByUser, tierByInvite] = await Promise.all([
+  const [members, invites, canResetPasswords, allTiers, tierByUser, tierByInvite, template, agreements, today] = await Promise.all([
     listTeam(companyId),
     admin ? listInvites(companyId) : [],
     hasPermission(me.membership, "send_password_reset"),
     managesSales ? listSalesTiers(companyId) : [],
     managesSales ? repTiers(companyId) : {},
     managesSales ? inviteTiers(companyId) : {},
+    managesSales ? getContractorTemplate(companyId) : null,
+    managesSales ? listAgreements(companyId) : [],
+    companyToday(companyId),
   ]);
+  const agreementsByUser: Record<string, RepAgreement[]> = {};
+  for (const a of agreements) {
+    (agreementsByUser[a.userId] ??= []).push({
+      id: a.id,
+      title: a.title,
+      status: a.status,
+      effectiveDate: a.effectiveDate,
+      tierName: a.tierName,
+      source: a.source,
+      createdAt: a.createdAt,
+    });
+  }
   // Null hides tiers and rates.
   const tiers = managesSales ? allTiers.filter((t) => !t.retired) : null;
 
@@ -65,6 +83,10 @@ export default async function TeamPage() {
             canResetPasswords={canResetPasswords}
             tiers={tiers}
             tierByUser={tierByUser}
+            companyId={companyId}
+            agreementsByUser={agreementsByUser}
+            agreementName={template?.ready ? template.name : null}
+            today={today}
           />
         </section>
       </div>

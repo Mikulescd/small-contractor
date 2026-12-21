@@ -1,8 +1,11 @@
+import { FileSignatureIcon } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { BottomNav } from "@/components/app-shell/bottom-nav";
 import { SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
+import { myAgreement } from "@/lib/agreements/queries";
 import { requireMembership } from "@/lib/auth/session";
 
 /**
@@ -23,6 +26,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+        <Suspense fallback={null}>
+          <AgreementReminder />
+        </Suspense>
         <Suspense fallback={<PageSkeleton />}>
           <MembershipGate>{children}</MembershipGate>
         </Suspense>
@@ -37,6 +43,22 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 async function MembershipGate({ children }: { children: React.ReactNode }) {
   await requireMembership();
   return children;
+}
+
+/** Sales reps with an agreement to sign see this on every page until they sign. */
+async function AgreementReminder() {
+  const { id, membership } = await requireMembership();
+  const agreement = await myAgreement(membership, id);
+  if (agreement?.state !== "sign") return null;
+  return (
+    <Link
+      href={`/agreements/${agreement.id}`}
+      className="flex min-h-12 items-center gap-2 bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+    >
+      <FileSignatureIcon className="size-4 shrink-0" aria-hidden />
+      Please sign your {agreement.title}.
+    </Link>
+  );
 }
 
 async function AccountSummary() {

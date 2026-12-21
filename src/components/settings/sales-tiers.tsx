@@ -12,8 +12,17 @@ import type { SalesTier } from "@/lib/sales/queries";
 import { formatRate, parseRate, rateInput, tierLabel } from "@/lib/sales/rates";
 import { salesTierSchema, type SalesTierInput } from "@/lib/validation/sales";
 
-/** `reps`: names of the people on each tier now, by tier id. */
-export function SalesTiers({ tiers, reps }: { tiers: SalesTier[]; reps: Record<string, string[]> }) {
+type ListProps = {
+  tiers: SalesTier[];
+  /** Names of the people on each tier now, by tier id. */
+  reps: Record<string, string[]>;
+  /** A ready agreement template: changing a rate sends new agreements. */
+  agreementsOn: boolean;
+  /** Today for the company, the default effective date. */
+  today: string;
+};
+
+export function SalesTiers({ tiers, reps, agreementsOn, today }: ListProps) {
   const active = tiers.filter((t) => !t.retired);
   const retired = tiers.filter((t) => t.retired);
   const [adding, setAdding] = useState(false);
@@ -25,13 +34,13 @@ export function SalesTiers({ tiers, reps }: { tiers: SalesTier[]; reps: Record<s
       ) : (
         <ul className="grid grid-cols-1 gap-2" aria-label="Sales tiers">
           {active.map((t) => (
-            <TierRow key={t.id} tier={t} reps={reps[t.id] ?? []} />
+            <TierRow key={t.id} tier={t} reps={reps[t.id] ?? []} agreementsOn={agreementsOn} today={today} />
           ))}
         </ul>
       )}
       {adding ? (
         <div className="rounded-lg border p-4">
-          <TierForm onDone={() => setAdding(false)} />
+          <TierForm agreementsOn={agreementsOn} today={today} onDone={() => setAdding(false)} />
         </div>
       ) : (
         <Button type="button" size="touch" onClick={() => setAdding(true)}>
@@ -44,7 +53,7 @@ export function SalesTiers({ tiers, reps }: { tiers: SalesTier[]; reps: Record<s
           <h4 className="text-sm font-medium text-muted-foreground">Retired tiers</h4>
           <ul className="grid grid-cols-1 gap-2" aria-label="Retired tiers">
             {retired.map((t) => (
-              <TierRow key={t.id} tier={t} reps={[]} />
+              <TierRow key={t.id} tier={t} reps={[]} agreementsOn={agreementsOn} today={today} />
             ))}
           </ul>
         </div>
@@ -53,7 +62,9 @@ export function SalesTiers({ tiers, reps }: { tiers: SalesTier[]; reps: Record<s
   );
 }
 
-function TierRow({ tier, reps }: { tier: SalesTier; reps: string[] }) {
+type RowProps = { tier: SalesTier; reps: string[]; agreementsOn: boolean; today: string };
+
+function TierRow({ tier, reps, agreementsOn, today }: RowProps) {
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +84,7 @@ function TierRow({ tier, reps }: { tier: SalesTier; reps: string[] }) {
   if (editing) {
     return (
       <li className="rounded-lg border p-4">
-        <TierForm tier={tier} reps={reps} onDone={() => setEditing(false)} />
+        <TierForm tier={tier} reps={reps} agreementsOn={agreementsOn} today={today} onDone={() => setEditing(false)} />
       </li>
     );
   }
@@ -133,8 +144,13 @@ function TierRow({ tier, reps }: { tier: SalesTier; reps: string[] }) {
   );
 }
 
-function TierForm({ tier, reps = [], onDone }: { tier?: SalesTier; reps?: string[]; onDone: () => void }) {
+type FormProps = { tier?: SalesTier; reps?: string[]; agreementsOn: boolean; today: string; onDone: () => void };
+
+function TierForm({ tier, reps = [], agreementsOn, today, onDone }: FormProps) {
   const [formError, setFormError] = useState<string | null>(null);
+  const [effectiveDate, setEffectiveDate] = useState(today);
+  const [sent, setSent] = useState<number | null>(null);
+  const asksDate = Boolean(tier) && agreementsOn && reps.length > 0;
   const form = useForm<SalesTierInput>({
     resolver: zodResolver(salesTierSchema),
     defaultValues: { name: tier?.name ?? "", rate: tier ? rateInput(tier.rateBp) : "" },
@@ -144,12 +160,17 @@ function TierForm({ tier, reps = [], onDone }: { tier?: SalesTier; reps?: string
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
     const rate = parseRate(values.rate);
-    if (tier && reps.length > 0 && rate !== null && rate !== tier.rateBp) {
+    const rateChanged = Boolean(tier) && rate !== null && rate !== tier?.rateBp;
+    if (tier && reps.length > 0 && rate !== null && rateChanged) {
       const question = `Change ${tier.name} from ${formatRate(tier.rateBp)} to ${formatRate(rate)}?`;
-      if (!window.confirm(`${question} This changes the rate for ${reps.join(", ")}.`)) return;
+      const effect = agreementsOn
+        ? `${reps.join(", ")} will each get a new agreement to sign at the new rate. Their current agreement stays until they and an owner sign.`
+        : `This changes the rate for ${reps.join(", ")}.`;
+      if (!window.confirm(`${question} ${effect}`)) return;
     }
-    const result = await saveSalesTier(values, tier?.id);
-    if (result?.error) setFormError(result.error);
+    const result = await saveSalesTier(values, tier?.id, asksDate && rateChanged ? effectiveDate : undefined);
+    if (result && "error" in result) setFormError(result.error);
+    else if (result && "sent" in result && result.sent > 0) setSent(result.sent);
     else onDone();
   });
 
@@ -172,13 +193,27 @@ function TierForm({ tier, reps = [], onDone }: { tier?: SalesTier; reps?: string
         error={errors.rate?.message}
         {...form.register("rate")}
       />
+      {asksDate ? (
+        <FormField
+          id="tierEffectiveDate"
+          label="Effective date of new agreements (if the rate changes)"
+          type="date"
+          value={effectiveDate}
+          onChange={(e) => setEffectiveDate(e.target.value)}
+        />
+      ) : null}
       {formError ? <FormMessage tone="error">{formError}</FormMessage> : null}
+      {sent !== null ? (
+        <FormMessage tone="success">
+          Saved. {sent === 1 ? "1 new agreement was" : `${sent} new agreements were`} sent to sign.
+        </FormMessage>
+      ) : null}
       <div className="grid grid-cols-2 gap-2">
-        <Button type="submit" size="touch" disabled={isSubmitting}>
+        <Button type="submit" size="touch" disabled={isSubmitting || sent !== null}>
           {isSubmitting ? "Saving…" : "Save tier"}
         </Button>
         <Button type="button" variant="outline" size="touch" disabled={isSubmitting} onClick={onDone}>
-          Cancel
+          {sent !== null ? "Done" : "Cancel"}
         </Button>
       </div>
     </form>

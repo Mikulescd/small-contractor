@@ -105,6 +105,12 @@ insert into invitation_sales_tiers (invitation_id, company_id, tier_id) values
   ('fb200000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', 'fb300000-0000-4000-a000-00000000000b');
 insert into sales_settings (company_id) values
   ('f0000000-0000-4000-a000-00000000000a'), ('f0000000-0000-4000-a000-00000000000b');
+insert into agreement_templates (id, company_id, name, storage_path, file_sha256, pages) values
+  ('fb400000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', 'A agreement', 'f0000000-0000-4000-a000-00000000000a/templates/fb400000-0000-4000-a000-00000000000a.pdf', repeat('a', 64), '[{"w":612,"h":792}]'),
+  ('fb400000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', 'B agreement', 'f0000000-0000-4000-a000-00000000000b/templates/fb400000-0000-4000-a000-00000000000b.pdf', repeat('b', 64), '[{"w":612,"h":792}]');
+insert into agreements (company_id, title, template_id, user_id, effective_date, status) values
+  ('f0000000-0000-4000-a000-00000000000a', 'A agreement', 'fb400000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000003', '2027-01-01', 'waiting_rep'),
+  ('f0000000-0000-4000-a000-00000000000b', 'B agreement', 'fb400000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000003', '2027-01-01', 'waiting_rep');
 
 -- =====================================================================
 -- Probe machinery
@@ -274,11 +280,12 @@ select is(
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.prosecdef),
-  array['accept_invitation', 'can_access_contact', 'can_access_job', 'can_see_all_jobs', 'clear_choose_tier_notice', 'companies_after_insert',
-        'create_company', 'crew_bookings', 'get_invitation', 'has_permission', 'has_role', 'integration_credentials_delete_secret', 'invitations_drop_tier',
+  array['accept_invitation', 'agreement_object_access', 'assign_rep_tier', 'attach_signed_agreement', 'can_access_contact', 'can_access_job', 'can_see_all_jobs', 'cancel_agreement', 'clear_choose_tier_notice', 'companies_after_insert',
+        'create_company', 'crew_bookings', 'decline_agreement', 'get_invitation', 'has_permission', 'has_role', 'integration_credentials_delete_secret', 'invitations_drop_tier',
         'is_admin', 'is_assigned_to_job', 'is_staff', 'job_file_object_access', 'job_inspections_log', 'job_visits_log', 'job_visits_notify', 'jobs_assign_creator',
-        'jobs_log_stage_change', 'memberships_drop_tier', 'memberships_need_tier', 'my_assigned_contact_ids', 'my_assigned_property_ids', 'my_company_ids', 'my_invitations',
-        'sales_reps_see_tier', 'save_integration_credentials', 'seed_default_job_stages']::text[],
+        'jobs_log_stage_change', 'memberships_close_agreements', 'memberships_drop_tier', 'memberships_need_tier', 'my_assigned_contact_ids', 'my_assigned_property_ids', 'my_company_ids', 'my_invitations',
+        'sales_reps_see_tier', 'save_integration_credentials', 'seed_default_job_stages', 'send_tier_agreements', 'sign_agreement_as_owner',
+        'sign_agreement_as_rep']::text[],
   'SECURITY DEFINER functions (they skip RLS) match the reviewed list — review any new one for tenant leaks, then add it here');
 select is((select array_agg(id) from storage.buckets where public), null, 'no storage bucket is public');
 -- Grants are explicit (0007): hosted projects don't add default grants the way the local stack does.
@@ -297,7 +304,7 @@ select is(
    where p.pronamespace = 'public'::regnamespace
      and p.proname in ('my_company_ids', 'has_role', 'is_staff', 'is_admin', 'is_assigned_to_job',
                        'my_assigned_contact_ids', 'my_assigned_property_ids', 'create_company', 'job_file_object_access',
-                       'has_permission', 'can_see_all_jobs', 'can_access_job', 'can_access_contact', 'can_manage_crews', 'can_schedule_jobs', 'crew_bookings', 'sales_reps_see_tier')
+                       'has_permission', 'can_see_all_jobs', 'can_access_job', 'can_access_contact', 'can_manage_crews', 'can_schedule_jobs', 'crew_bookings', 'sales_reps_see_tier', 'agreement_object_access')
      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   null, 'authenticated can execute the RLS helpers its policies call');
 

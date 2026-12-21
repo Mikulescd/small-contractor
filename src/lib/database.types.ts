@@ -23,7 +23,59 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "companies": {
+            "agreement_templates": {
+                  Row: {
+                    "company_id": string,"created_at": string,"created_by": string | null,"fields": NonNullable<Json>,"file_sha256": string,"id": string,"kind": string,"name": string,"pages": NonNullable<Json>,"retired_at": string | null,"storage_path": string,"updated_at": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"created_by"?: string | null,"fields"?: NonNullable<Json>,"file_sha256": string,"id"?: string,"kind"?: string,"name": string,"pages": NonNullable<Json>,"retired_at"?: string | null,"storage_path": string,"updated_at"?: string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"created_by"?: string | null,"fields"?: NonNullable<Json>,"file_sha256"?: string,"id"?: string,"kind"?: string,"name"?: string,"pages"?: NonNullable<Json>,"retired_at"?: string | null,"storage_path"?: string,"updated_at"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agreement_templates_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"agreements": {
+                  Row: {
+                    "cancelled_at": string | null,"company_id": string,"created_at": string,"created_by": string | null,"decline_reason": string | null,"declined_at": string | null,"effective_date": string,"file_path": string | null,"file_sha256": string | null,"id": string,"kind": string,"owner_device": string | null,"owner_ip": string | null,"owner_signature": string | null,"owner_signed_at": string | null,"owner_signed_name": string | null,"owner_title": string | null,"owner_user_id": string | null,"rate_bp": number | null,"rep_device": string | null,"rep_email": string | null,"rep_ip": string | null,"rep_name": string | null,"rep_signature": string | null,"rep_signed_at": string | null,"rep_signed_name": string | null,"source": string,"status": string,"template_id": string | null,"template_sha256": string | null,"tier_id": string | null,"tier_name": string | null,"title": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_at"?: string | null,"company_id": string,"created_at"?: string,"created_by"?: string | null,"decline_reason"?: string | null,"declined_at"?: string | null,"effective_date": string,"file_path"?: string | null,"file_sha256"?: string | null,"id"?: string,"kind"?: string,"owner_device"?: string | null,"owner_ip"?: string | null,"owner_signature"?: string | null,"owner_signed_at"?: string | null,"owner_signed_name"?: string | null,"owner_title"?: string | null,"owner_user_id"?: string | null,"rate_bp"?: number | null,"rep_device"?: string | null,"rep_email"?: string | null,"rep_ip"?: string | null,"rep_name"?: string | null,"rep_signature"?: string | null,"rep_signed_at"?: string | null,"rep_signed_name"?: string | null,"source"?: string,"status": string,"template_id"?: string | null,"template_sha256"?: string | null,"tier_id"?: string | null,"tier_name"?: string | null,"title": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "cancelled_at"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"decline_reason"?: string | null,"declined_at"?: string | null,"effective_date"?: string,"file_path"?: string | null,"file_sha256"?: string | null,"id"?: string,"kind"?: string,"owner_device"?: string | null,"owner_ip"?: string | null,"owner_signature"?: string | null,"owner_signed_at"?: string | null,"owner_signed_name"?: string | null,"owner_title"?: string | null,"owner_user_id"?: string | null,"rate_bp"?: number | null,"rep_device"?: string | null,"rep_email"?: string | null,"rep_ip"?: string | null,"rep_name"?: string | null,"rep_signature"?: string | null,"rep_signed_at"?: string | null,"rep_signed_name"?: string | null,"source"?: string,"status"?: string,"template_id"?: string | null,"template_sha256"?: string | null,"tier_id"?: string | null,"tier_name"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agreements_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agreements_template_id_company_id_fkey"
+      columns: ["template_id","company_id"]
+isOneToOne: false
+      referencedRelation: "agreement_templates"
+      referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "agreements_tier_id_company_id_fkey"
+      columns: ["tier_id","company_id"]
+isOneToOne: false
+      referencedRelation: "sales_tiers"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"companies": {
                   Row: {
                     "created_at": string,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"logo_path": string | null,"name": string,"phone": string | null,"push_kinds": (string)[],"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
                   }
@@ -563,17 +615,23 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "body": string,"company_id": string,"created_at": string,"dedupe_key": string | null,"id": string,"job_id": string | null,"kind": string,"read_at": string | null,"title": string,"user_id": string,"visit_id": string | null
+                    "agreement_id": string | null,"body": string,"company_id": string,"created_at": string,"dedupe_key": string | null,"id": string,"job_id": string | null,"kind": string,"read_at": string | null,"title": string,"user_id": string,"visit_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"company_id": string,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"job_id"?: string | null,"kind": string,"read_at"?: string | null,"title": string,"user_id": string,"visit_id"?: string | null
+                    "agreement_id"?: string | null,"body": string,"company_id": string,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"job_id"?: string | null,"kind": string,"read_at"?: string | null,"title": string,"user_id": string,"visit_id"?: string | null
                   }
                   Update: {
-                    "body"?: string,"company_id"?: string,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"job_id"?: string | null,"kind"?: string,"read_at"?: string | null,"title"?: string,"user_id"?: string,"visit_id"?: string | null
+                    "agreement_id"?: string | null,"body"?: string,"company_id"?: string,"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"job_id"?: string | null,"kind"?: string,"read_at"?: string | null,"title"?: string,"user_id"?: string,"visit_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "notifications_agreement_id_fkey"
+      columns: ["agreement_id"]
+isOneToOne: false
+      referencedRelation: "agreements"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "notifications_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: false
@@ -705,14 +763,14 @@ isOneToOne: false
                   ]
                 },"sales_settings": {
                   Row: {
-                    "company_id": string,"reps_see_tier": boolean,"updated_at": string
+                    "agreements_started_at": string | null,"company_id": string,"link_days": number,"reps_see_tier": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"reps_see_tier"?: boolean,"updated_at"?: string
+                    "agreements_started_at"?: string | null,"company_id": string,"link_days"?: number,"reps_see_tier"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "company_id"?: string,"reps_see_tier"?: boolean,"updated_at"?: string
+                    "agreements_started_at"?: string | null,"company_id"?: string,"link_days"?: number,"reps_see_tier"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -784,6 +842,24 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_invitation_id": string }; Returns: string
                            },
+"agreement_fields_ready":
+{ Args: { "p_fields": Json }; Returns: boolean
+                           },
+"agreement_notify":
+{ Args: { "p_agreement_id": string,"p_body": string,"p_kind": string,"p_title": string,"p_user_ids": (string)[] }; Returns: undefined
+                           },
+"agreement_object_access":
+{ Args: { "p_action": string,"p_name": string }; Returns: boolean
+                           },
+"agreements_close":
+{ Args: { "p_company_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"assign_rep_tier":
+{ Args: { "p_company_id": string,"p_effective_date"?: string,"p_send"?: boolean,"p_tier_id": string,"p_user_id": string }; Returns: string
+                           },
+"attach_signed_agreement":
+{ Args: { "p_company_id": string,"p_effective_date": string,"p_file_path": string,"p_file_sha256": string,"p_title": string,"p_user_id": string }; Returns: string
+                           },
 "can_access_contact":
 { Args: { "p_contact_id": string }; Returns: boolean
                            },
@@ -799,6 +875,9 @@ isOneToOne: false
 "can_see_all_jobs":
 { Args: { "p_company_id": string }; Returns: boolean
                            },
+"cancel_agreement":
+{ Args: { "p_agreement_id": string }; Returns: undefined
+                           },
 "create_company":
 { Args: { "p_full_name"?: string,"p_name": string }; Returns: string
                            },
@@ -807,6 +886,9 @@ isOneToOne: false
               "end_date": string,"job_title": string,"start_date": string
             }[]
                            },
+"decline_agreement":
+{ Args: { "p_agreement_id": string,"p_reason"?: string }; Returns: undefined
+                           },
 "describe_work":
 { Args: { "p_arrival": string,"p_crew_id": string,"p_end": string,"p_start": string }; Returns: string
                            },
@@ -814,6 +896,9 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: {
               "company_name": string,"email": string,"expired": boolean,"id": string,"role": Database["public"]['Enums']["user_role"]
             }[]
+                           },
+"give_new_rep_tier":
+{ Args: { "p_company_id": string,"p_tier_id": string,"p_user_id": string }; Returns: undefined
                            },
 "has_permission":
 { Args: { "p_company_id": string,"p_permission": string }; Returns: boolean
@@ -864,6 +949,28 @@ isOneToOne: false
 "phone_key":
 { Args: { "p_phone": string }; Returns: string
                            },
+"ready_contractor_template":
+{ Args: { "p_company_id": string }; Returns: {
+              "company_id": string,
+"created_at": string,
+"created_by": string | null,
+"fields": NonNullable<Json>,
+"file_sha256": string,
+"id": string,
+"kind": string,
+"name": string,
+"pages": NonNullable<Json>,
+"retired_at": string | null,
+"storage_path": string,
+"updated_at": string,
+"used_at": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "agreement_templates"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "remove_gone_push_subscriptions":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -878,6 +985,18 @@ isOneToOne: false
                            },
 "send_crew_reminders":
 { Args: { "p_now"?: string }; Returns: number
+                           },
+"send_tier_agreements":
+{ Args: { "p_effective_date": string,"p_tier_id": string }; Returns: number
+                           },
+"sign_agreement_as_owner":
+{ Args: { "p_agreement_id": string,"p_device"?: string,"p_file_path": string,"p_file_sha256": string,"p_ip"?: string,"p_name": string,"p_signature": string,"p_signed_at": string,"p_title": string }; Returns: undefined
+                           },
+"sign_agreement_as_rep":
+{ Args: { "p_agreement_id": string,"p_device"?: string,"p_ip"?: string,"p_name": string,"p_signature": string }; Returns: undefined
+                           },
+"start_rep_agreement":
+{ Args: { "p_company_id": string,"p_effective_date": string,"p_tier_id": string,"p_user_id": string }; Returns: string
                            },
 "visit_leaders":
 { Args: { "p_crew_id": string,"p_job_id": string }; Returns: {

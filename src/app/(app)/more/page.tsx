@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ChevronRightIcon, ExternalLinkIcon, GraduationCapIcon, HardHatIcon, SettingsIcon, UsersIcon } from "lucide-react";
 
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
@@ -7,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { myTier } from "@/lib/sales/queries";
+import { myAgreement } from "@/lib/agreements/queries";
 import { tierLabel } from "@/lib/sales/rates";
 import { getCompanyProfile, getTrainingUrl, hasPermission } from "@/lib/settings/queries";
 import { cn } from "@/lib/utils";
@@ -20,10 +22,11 @@ export default async function MorePage() {
     hasPermission(membership, "view_training"),
     hasPermission(membership, "manage_sales"),
   ]);
-  const [trainingUrl, company, tier] = await Promise.all([
+  const [trainingUrl, company, tier, agreement] = await Promise.all([
     canSeeTraining ? getTrainingUrl(membership.companyId) : null,
     getCompanyProfile(membership.companyId),
     myTier(membership, id),
+    myAgreement(membership, id),
   ]);
 
   return (
@@ -54,6 +57,25 @@ export default async function MorePage() {
             <div>
               <dt className="text-xs text-muted-foreground">Your sales tier</dt>
               <dd className="font-medium break-words">{tierLabel(tier)}</dd>
+            </div>
+          ) : null}
+          {agreement ? (
+            <div>
+              <dt className="text-xs text-muted-foreground">Your agreement</dt>
+              {agreement.state === "preparing" ? (
+                <dd className="font-medium">Your agreement is being prepared.</dd>
+              ) : (
+                <dd className="font-medium break-words">
+                  <Link href={`/agreements/${agreement.id}`} className="underline underline-offset-4">
+                    {agreement.title}
+                  </Link>
+                  {agreement.state === "sign"
+                    ? ": waiting for your signature"
+                    : agreement.state === "waiting_owner"
+                      ? ": waiting for an owner to sign"
+                      : ": signed"}
+                </dd>
+              )}
             </div>
           ) : null}
         </dl>

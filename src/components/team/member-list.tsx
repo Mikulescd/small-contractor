@@ -4,6 +4,7 @@ import { KeyRoundIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { changeMemberRole, removeMember, sendPasswordReset } from "@/app/(app)/team/actions";
+import { AgreementPanel, type RepAgreement } from "@/components/agreements/agreement-actions";
 import { FormMessage } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { assignableRoles, canManageMember, ROLE_LABELS } from "@/lib/auth/roles";
@@ -22,9 +23,26 @@ type Props = {
   /** Sales tiers to choose from; null for anyone who can't manage them. */
   tiers: SalesTier[] | null;
   tierByUser: Record<string, string>;
+  companyId: string;
+  /** Each rep's agreements, newest first (only for people who manage sales). */
+  agreementsByUser: Record<string, RepAgreement[]>;
+  /** The agreement's name when the company has a ready template. */
+  agreementName: string | null;
+  today: string;
 };
 
-export function MemberList({ members, myRole, myUserId, canResetPasswords, tiers, tierByUser }: Props) {
+export function MemberList({
+  members,
+  myRole,
+  myUserId,
+  canResetPasswords,
+  tiers,
+  tierByUser,
+  companyId,
+  agreementsByUser,
+  agreementName,
+  today,
+}: Props) {
   return (
     <ul className="grid gap-3" aria-label="Team members">
       {members.map((m) => (
@@ -36,6 +54,10 @@ export function MemberList({ members, myRole, myUserId, canResetPasswords, tiers
           canResetPassword={canResetPasswords}
           tiers={tiers}
           tierId={tierByUser[m.userId] ?? null}
+          companyId={companyId}
+          agreements={agreementsByUser[m.userId] ?? []}
+          agreementName={agreementName}
+          today={today}
         />
       ))}
     </ul>
@@ -49,9 +71,24 @@ type RowProps = {
   canResetPassword: boolean;
   tiers: SalesTier[] | null;
   tierId: string | null;
+  companyId: string;
+  agreements: RepAgreement[];
+  agreementName: string | null;
+  today: string;
 };
 
-function MemberRow({ member, myRole, isSelf, canResetPassword, tiers, tierId }: RowProps) {
+function MemberRow({
+  member,
+  myRole,
+  isSelf,
+  canResetPassword,
+  tiers,
+  tierId,
+  companyId,
+  agreements,
+  agreementName,
+  today,
+}: RowProps) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [resetSentTo, setResetSentTo] = useState<string | null>(null);
@@ -126,7 +163,26 @@ function MemberRow({ member, myRole, isSelf, canResetPassword, tiers, tierId }: 
         </div>
       ) : null}
       {tiers && member.role === "sales" ? (
-        <TierSelect name={name} tiers={tiers} tierId={tierId} target={{ userId: member.userId }} />
+        <>
+          <TierSelect
+            name={name}
+            tiers={tiers}
+            tierId={tierId}
+            target={{ userId: member.userId }}
+            today={today}
+            agreementName={agreementName ?? undefined}
+          />
+          <AgreementPanel
+            companyId={companyId}
+            userId={member.userId}
+            name={name}
+            agreements={agreements}
+            agreementName={agreementName}
+            tiers={tiers}
+            tierId={tierId}
+            today={today}
+          />
+        </>
       ) : null}
       {canResetPassword && member.email ? (
         <Button

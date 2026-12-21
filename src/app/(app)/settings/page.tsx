@@ -2,6 +2,7 @@ import { CheckIcon, XIcon } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/app-shell/page-header";
+import { AgreementTemplate, LinkDaysSelect } from "@/components/settings/agreement-template";
 import { CompanyLogo } from "@/components/settings/company-logo";
 import { CompanyProfileForm } from "@/components/settings/company-profile-form";
 import { CrewReminders } from "@/components/settings/crew-reminders";
@@ -21,12 +22,13 @@ import {
   SWITCHABLE_PERMISSIONS,
   SWITCHABLE_ROLES,
 } from "@/lib/auth/permissions";
+import { getContractorTemplate, getLinkDays } from "@/lib/agreements/queries";
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
 import { listCrews, listCrewWorkers } from "@/lib/crews/queries";
 import { listSalesTiers, repsSeeTier, repTiers } from "@/lib/sales/queries";
-import { getTextWording } from "@/lib/schedule/queries";
+import { companyToday, getTextWording } from "@/lib/schedule/queries";
 import {
   getCompanyProfile,
   getCrewSettings,
@@ -187,11 +189,14 @@ export default async function SettingsPage() {
 
 /** Only for people who manage sales settings (RLS gives others nothing). */
 async function SalesMenu({ companyId }: { companyId: string }) {
-  const [tiers, tierByUser, team, seeTier] = await Promise.all([
+  const [tiers, tierByUser, team, seeTier, template, linkDays, today] = await Promise.all([
     listSalesTiers(companyId),
     repTiers(companyId),
     listTeam(companyId),
     repsSeeTier(companyId),
+    getContractorTemplate(companyId),
+    getLinkDays(companyId),
+    companyToday(companyId),
   ]);
   const reps: Record<string, string[]> = {};
   for (const m of team) {
@@ -199,18 +204,56 @@ async function SalesMenu({ companyId }: { companyId: string }) {
     if (tierId) (reps[tierId] ??= []).push(m.fullName ?? m.email ?? "Unnamed member");
   }
   return (
-    <SettingsMenu title="Sales settings" description="Sales rep tiers and commission rates">
+    <SettingsMenu title="Sales settings" description="Sales rep tiers, commission rates and agreements">
       <p className="text-sm text-muted-foreground">
         Each tier has a commission rate, and each sales rep has one tier. Choose a rep&apos;s tier on the Team page or
         when inviting them. Owners choose who else can manage this, in User permissions.
       </p>
-      <SalesTiers tiers={tiers} reps={reps} />
+      <SalesTiers tiers={tiers} reps={reps} agreementsOn={template?.ready ?? false} today={today} />
       <section aria-labelledby="reps-see-tier-heading" className="grid gap-2 border-t pt-4">
         <h3 id="reps-see-tier-heading" className="font-semibold">
           What sales reps see
         </h3>
         <RepsSeeTierSwitch on={seeTier} />
         <p className="text-sm text-muted-foreground">They see it under More. They never see anyone else&apos;s.</p>
+      </section>
+      <section aria-labelledby="agreement-heading" className="grid gap-2 border-t pt-4">
+        <div className="grid gap-1">
+          <h3 id="agreement-heading" className="font-semibold">
+            {template?.name ?? "Independent Contractor Agreement"}
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Once it&apos;s ready, new sales reps and reps whose tier or rate changes get it to sign on their phone, then an
+            owner signs. Their tier changes once both have signed. Reps who were here before aren&apos;t asked; you can
+            attach a copy they signed on paper on the Team page.
+          </p>
+        </div>
+        <AgreementTemplate
+          companyId={companyId}
+          template={
+            template
+              ? {
+                  id: template.id,
+                  name: template.name,
+                  pageCount: template.pages.length,
+                  boxCount: template.fields.length,
+                  ready: template.ready,
+                  used: template.used,
+                }
+              : null
+          }
+        />
+      </section>
+      <section aria-labelledby="link-days-heading" className="grid gap-2 border-t pt-4">
+        <div className="grid gap-1">
+          <h3 id="link-days-heading" className="font-semibold">
+            Signing links
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            How long a link to sign, sent by text or email, keeps working. Used once customer agreements are added.
+          </p>
+        </div>
+        <LinkDaysSelect days={linkDays} />
       </section>
     </SettingsMenu>
   );

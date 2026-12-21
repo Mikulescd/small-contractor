@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { getContractorTemplate } from "@/lib/agreements/queries";
 import { requireMembership } from "@/lib/auth/session";
 import { revalidateApp } from "@/lib/revalidate";
 import { parseRate } from "@/lib/sales/rates";
@@ -41,15 +42,45 @@ async function salesCompany() {
 
 const isId = (value: unknown) => z.uuid().safeParse(value).success;
 
-/** Adds a tier, or changes one when `tierId` is given. */
-export async function saveSalesTier(input: SalesTierInput, tierId?: string): Promise<Result> {
+/**
+ * Adds a tier, or changes one when `tierId` is given. With a ready agreement template, a new rate
+ * sends everyone on the tier a new agreement (effective on `effectiveDate`) after the owner was warned.
+ */
+export async function saveSalesTier(
+  input: SalesTierInput,
+  tierId?: string,
+  effectiveDate?: string,
+): Promise<{ error: string } | { sent: number } | undefined> {
   const companyId = await salesCompany();
   if (!companyId || (tierId !== undefined && !isId(tierId))) return NOT_ALLOWED;
+  if (effectiveDate !== undefined && !z.iso.date().safeParse(effectiveDate).success) return NOT_ALLOWED;
   const parsed = salesTierSchema.safeParse(input);
   const rate = parsed.success ? parseRate(parsed.data.rate) : null;
   if (!parsed.success || rate === null) return { error: "Check the name and rate." };
 
   const supabase = await createClient();
+  let sendAgreements = false;
+  if (tierId) {
+    const { data: before } = await supabase
+      .from("sales_tiers")
+      .select("rate_bp")
+      .eq("company_id", companyId)
+      .eq("id", tierId)
+      .maybeSingle();
+    if (before && before.rate_bp !== rate && (await getContractorTemplate(companyId))?.ready) {
+      const [onTier, offered] = await Promise.all([
+        supabase.from("sales_rep_tiers").select("user_id", { count: "exact", head: true }).eq("tier_id", tierId),
+        supabase
+          .from("agreements")
+          .select("id", { count: "exact", head: true })
+          .eq("tier_id", tierId)
+          .in("status", ["waiting_rep", "waiting_owner"]),
+      ]);
+      sendAgreements = (onTier.count ?? 0) + (offered.count ?? 0) > 0;
+      if (sendAgreements && !effectiveDate) return { error: "Choose the effective date for the new agreements." };
+    }
+  }
+
   const values = { name: parsed.data.name, rate_bp: rate };
   const { data, error } = tierId
     ? await supabase.from("sales_tiers").update(values).eq("company_id", companyId).eq("id", tierId).select("id")
@@ -57,6 +88,14 @@ export async function saveSalesTier(input: SalesTierInput, tierId?: string): Pro
   if (error) return tierError(error);
   if (!data.length) return { error: "That tier no longer exists." };
   revalidateApp();
+  if (sendAgreements && tierId && effectiveDate) {
+    const { data: sent, error: sendError } = await supabase.rpc("send_tier_agreements", {
+      p_tier_id: tierId,
+      p_effective_date: effectiveDate,
+    });
+    if (sendError) return { error: "The rate was saved, but the new agreements weren't sent. Send them from the Team page." };
+    return { sent: sent ?? 0 };
+  }
 }
 
 /** A retired tier isn't offered anymore, but stays on record. */
@@ -90,18 +129,6 @@ export async function setRepsSeeTier(on: boolean): Promise<Result> {
   if (!companyId || typeof on !== "boolean") return NOT_ALLOWED;
   const supabase = await createClient();
   const { error } = await supabase.from("sales_settings").upsert({ company_id: companyId, reps_see_tier: on });
-  if (error) return tierError(error);
-  revalidateApp();
-}
-
-/** Puts a sales rep on a tier. */
-export async function setRepTier(userId: string, tierId: string): Promise<Result> {
-  const companyId = await salesCompany();
-  if (!companyId || !isId(userId) || !isId(tierId)) return NOT_ALLOWED;
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("sales_rep_tiers")
-    .upsert({ company_id: companyId, user_id: userId, tier_id: tierId });
   if (error) return tierError(error);
   revalidateApp();
 }

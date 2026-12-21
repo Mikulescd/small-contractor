@@ -14,8 +14,8 @@ export async function canScheduleJobs(me: CurrentMembership): Promise<boolean> {
   return isStaffRole(me.role) && (await hasPermission(me, "schedule_jobs"));
 }
 
-/** Today for this company: its own time zone if set, or where the viewer is (Vercel adds the header). */
-export async function companyToday(companyId: string): Promise<string> {
+/** This company's time zone if set, or where the viewer is (Vercel adds the header). Always valid. */
+export async function companyTimeZone(companyId: string): Promise<string> {
   const supabase = await createClient();
   const { data } = await supabase.from("companies").select("time_zone").eq("id", companyId).maybeSingle();
   const zone =
@@ -23,10 +23,16 @@ export async function companyToday(companyId: string): Promise<string> {
     (await headers()).get("x-vercel-ip-timezone") ??
     Intl.DateTimeFormat().resolvedOptions().timeZone;
   try {
-    return todayIn(zone);
+    todayIn(zone);
+    return zone;
   } catch {
-    return todayIn("UTC"); // not a time zone
+    return "UTC"; // not a time zone
   }
+}
+
+/** Today for this company, in its time zone. */
+export async function companyToday(companyId: string): Promise<string> {
+  return todayIn(await companyTimeZone(companyId));
 }
 
 const JOB = "title, owner_user_id, contacts(display_name), properties(street, city, state, zip), job_stages(system_key)";
