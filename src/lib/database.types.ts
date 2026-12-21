@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "companies": {
                   Row: {
-                    "created_at": string,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"logo_path": string | null,"name": string,"phone": string | null,"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
+                    "created_at": string,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"logo_path": string | null,"name": string,"phone": string | null,"push_kinds": (string)[],"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name": string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
+                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name": string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
+                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
                   }
                   Relationships: [
                     
@@ -593,6 +593,32 @@ isOneToOne: false
       referencedColumns: ["id","company_id"]
     }
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"company_id": string,"created_at": string,"device": string | null,"endpoint": string,"id": string,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"company_id": string,"created_at"?: string,"device"?: string | null,"endpoint": string,"id"?: string,"p256dh": string,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"company_id"?: string,"created_at"?: string,"device"?: string | null,"endpoint"?: string,"id"?: string,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "push_subscriptions_company_id_user_id_fkey"
+      columns: ["company_id","user_id"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["company_id","user_id"]
+    }
+                  ]
                 },"role_permissions": {
                   Row: {
                     "allowed": boolean,"company_id": string,"permission": string,"role": Database["public"]['Enums']["user_role"],"updated_at": string
@@ -733,6 +759,9 @@ isOneToOne: false
                            },
 "phone_key":
 { Args: { "p_phone": string }; Returns: string
+                           },
+"remove_gone_push_subscriptions":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "save_integration_credentials":
 { Args: { "p_company_id": string,"p_config": Json,"p_provider": string,"p_secret"?: string }; Returns: undefined

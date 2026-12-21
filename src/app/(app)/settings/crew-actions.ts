@@ -5,6 +5,7 @@ import { z } from "zod";
 import { isAdminRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { MAX_REMINDERS } from "@/lib/crews/reminders";
+import { isNoticeKind, withKind } from "@/lib/notices/kinds";
 import { revalidateApp } from "@/lib/revalidate";
 import { DEFAULT_TEXTS, type TextAudience } from "@/lib/schedule/texts";
 import { createClient } from "@/lib/supabase/server";
@@ -71,7 +72,19 @@ export async function saveTextWording(audience: TextAudience, text: string): Pro
   return updateCompany(audience === "leaders" ? { leader_text: value } : { crew_text: value });
 }
 
+/** Turns one kind of phone notice on or off for the company. */
+export async function setPushKind(kind: string, on: boolean): Promise<Result> {
+  const companyId = await adminCompany();
+  if (!companyId) return NOT_ALLOWED;
+  if (!isNoticeKind(kind) || typeof on !== "boolean") return FAILED;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("companies").select("push_kinds").eq("id", companyId).single();
+  if (error) return FAILED;
+  return updateCompany({ push_kinds: withKind(data.push_kinds.filter(isNoticeKind), kind, on) });
+}
+
 type CompanyValues = {
+  push_kinds?: string[];
   time_zone?: string;
   worker_leaders_allowed?: boolean;
   leader_text?: string | null;

@@ -3,8 +3,10 @@ import { BellIcon, CalendarClockIcon, CalendarXIcon, MessageSquareIcon } from "l
 import { PageHeader } from "@/components/app-shell/page-header";
 import { LocalTime } from "@/components/local-time";
 import { MarkAllRead } from "@/components/notices/mark-all-read";
+import { PhoneNotices } from "@/components/notices/phone-notices";
 import { requireMembership } from "@/lib/auth/session";
-import { getNotices, NOTICE_LABELS, type NoticeKind } from "@/lib/notices/queries";
+import { NOTICE_LABELS, type NoticeKind } from "@/lib/notices/kinds";
+import { getNotices } from "@/lib/notices/queries";
 import { cn } from "@/lib/utils";
 
 import { openNotice } from "./actions";
@@ -33,6 +35,7 @@ export default async function NoticesPage({ searchParams }: PageProps<"/notices"
         ) : null}
       </PageHeader>
       <div className="grid grid-cols-1 gap-3 p-4 md:max-w-2xl md:p-8">
+        <PhoneNotices />
         {sp.gone ? (
           <p role="status" className="rounded-lg border bg-muted p-3 text-sm">
             You can no longer open that job.

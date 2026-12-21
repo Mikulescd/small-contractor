@@ -75,6 +75,9 @@ where company_id in ('f0000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000
 insert into notifications (company_id, user_id, job_id, kind, title, body) values
   ('f0000000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000001', 'fe000000-0000-4000-a000-00000000000a', 'reminder', 'A job', 'A'),
   ('f0000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000001', 'fe000000-0000-4000-a000-00000000000b', 'reminder', 'B job', 'B');
+insert into push_subscriptions (company_id, user_id, endpoint, p256dh, auth) values
+  ('f0000000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000001', 'https://push.example/iso-a', 'k', 'a'),
+  ('f0000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000001', 'https://push.example/iso-b', 'k', 'b');
 insert into job_inspections (job_id, company_id, final_date) values
   ('fe000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', '2027-01-12'), ('fe000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', '2027-01-12');
 insert into company_settings (company_id, training_url) values

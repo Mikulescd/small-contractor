@@ -18,6 +18,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "ContractorCRM",
   description: "Leads, estimates, jobs and crews for general contractors.",
+  appleWebApp: { capable: true, title: "ContractorCRM", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

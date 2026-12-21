@@ -2,7 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 
-export type NoticeKind = "scheduled" | "changed" | "cancelled" | "reminder" | "text_crew" | "text_leaders";
+import type { NoticeKind } from "./kinds";
 
 export type Notice = {
   id: string;
@@ -13,15 +13,6 @@ export type Notice = {
   body: string;
   createdAt: string;
   read: boolean;
-};
-
-export const NOTICE_LABELS: Record<NoticeKind, string> = {
-  scheduled: "Scheduled",
-  changed: "Changed",
-  cancelled: "Cancelled",
-  reminder: "Reminder",
-  text_crew: "Text your crew",
-  text_leaders: "Text the sales rep and crew leader",
 };
 
 /** My latest notices in this company, newest first. RLS limits them to my own. */

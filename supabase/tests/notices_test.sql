@@ -2,6 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(31);
+delete from notifications; -- (start clean: local browser tests leave notices behind; rolled back)
 
 insert into auth.users (id, email, aud, role)
 select ('c1000000-0000-4000-a000-00000000000' || n)::uuid, 'nt-' || n || '@test.local', 'authenticated', 'authenticated'

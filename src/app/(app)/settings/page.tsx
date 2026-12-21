@@ -7,6 +7,7 @@ import { CompanyProfileForm } from "@/components/settings/company-profile-form";
 import { CrewReminders } from "@/components/settings/crew-reminders";
 import { DocusignForm } from "@/components/settings/docusign-form";
 import { PermissionSwitch } from "@/components/settings/permission-switch";
+import { PhoneNoticeKinds } from "@/components/settings/phone-notice-kinds";
 import { SettingsMenu } from "@/components/settings/settings-menu";
 import { TextWording } from "@/components/settings/text-wording";
 import { TrainingLinkForm } from "@/components/settings/training-link-form";
@@ -100,7 +101,7 @@ export default async function SettingsPage() {
             ))}
           </div>
         </SettingsMenu>
-        <SettingsMenu title="Crew settings" description="Crew leaders, text messages and reminders">
+        <SettingsMenu title="Crew settings" description="Crew leaders, text messages, reminders and phone notices">
           <section aria-labelledby="crew-leaders-heading" className="grid gap-2">
             <h3 id="crew-leaders-heading" className="font-semibold">
               Crew leaders
@@ -129,6 +130,18 @@ export default async function SettingsPage() {
               </p>
             </div>
             <CrewReminders reminders={crewSettings.reminders} timeZone={crewSettings.timeZone} />
+          </section>
+          <section aria-labelledby="phone-notices-heading" className="grid gap-2 border-t pt-4">
+            <div className="grid gap-1">
+              <h3 id="phone-notices-heading" className="font-semibold">
+                Phone notices
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Which notices also go to the phones of people who turned on phone notices. All of them still show in the
+                Notices tab. Lock screens show the date and time, never the customer or address.
+              </p>
+            </div>
+            <PhoneNoticeKinds kinds={crewSettings.pushKinds} canEdit={isAdminRole(membership.role)} />
           </section>
         </SettingsMenu>
         {canEdit ? (

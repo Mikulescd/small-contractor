@@ -7,6 +7,7 @@ import type { CrewReminder } from "@/lib/crews/reminders";
 import { LOGO_BUCKET } from "@/lib/files/logo";
 import { createClient } from "@/lib/supabase/server";
 import { docusignConfigSchema, type DocusignConfig } from "@/lib/validation/settings";
+import { isNoticeKind, type NoticeKind } from "@/lib/notices/kinds";
 
 /** Whether my role has this switchable permission in my company. */
 export async function hasPermission(me: CurrentMembership, permission: SwitchablePermission): Promise<boolean> {
@@ -79,7 +80,7 @@ export async function getCompanyProfile(companyId: string) {
 /** Reminder times (earliest first), the time zone they're in, and who can lead a crew. */
 export async function getCrewSettings(
   companyId: string,
-): Promise<{ reminders: CrewReminder[]; timeZone: string | null; workerLeadersAllowed: boolean }> {
+): Promise<{ reminders: CrewReminder[]; timeZone: string | null; workerLeadersAllowed: boolean; pushKinds: NoticeKind[] }> {
   const supabase = await createClient();
   const [reminders, company] = await Promise.all([
     supabase
@@ -88,7 +89,7 @@ export async function getCrewSettings(
       .eq("company_id", companyId)
       .order("days_before", { ascending: false })
       .order("send_time"),
-    supabase.from("companies").select("time_zone, worker_leaders_allowed").eq("id", companyId).single(),
+    supabase.from("companies").select("time_zone, worker_leaders_allowed, push_kinds").eq("id", companyId).single(),
   ]);
   const error = reminders.error ?? company.error;
   if (error) throw new Error(`Could not load crew settings: ${error.message}`);
@@ -96,5 +97,6 @@ export async function getCrewSettings(
     reminders: (reminders.data ?? []).map((r) => ({ id: r.id, daysBefore: r.days_before, time: r.send_time.slice(0, 5) })),
     timeZone: company.data?.time_zone ?? null,
     workerLeadersAllowed: company.data?.worker_leaders_allowed ?? false,
+    pushKinds: (company.data?.push_kinds ?? []).filter(isNoticeKind),
   };
 }
