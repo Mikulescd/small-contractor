@@ -66,9 +66,9 @@ export async function createInvite(input: InviteInput): Promise<InviteLinkResult
     .single();
   if (error) return { error: inviteErrorMessage(error) };
 
-  // Owners pick the tier (admins can't see them, so an earlier choice stays). The invite works without it.
+  // People who can't see tiers can't pick one, so an earlier choice stays. The invite works without it.
   const tier =
-    me.membership.role === "owner" && parsed.data.role === "sales"
+    parsed.data.role === "sales" && (await hasPermission(me.membership, "manage_sales"))
       ? await setInviteTier(invite.id, parsed.data.tierId || null)
       : undefined;
 

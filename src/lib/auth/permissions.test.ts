@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { fixedPermissions } from "./permissions";
+import { fixedPermissions, hasSwitch, SWITCHABLE_ROLES } from "./permissions";
 
 const allowed = (role: Parameters<typeof fixedPermissions>[0]) =>
   fixedPermissions(role)
     .filter((p) => p.allowed)
     .map((p) => p.label)
     .join("\n");
+
+it("only admins and office can be given sales settings, and only admins credentials", () => {
+  expect(SWITCHABLE_ROLES.filter((r) => hasSwitch(r, "manage_sales"))).toEqual(["admin", "office"]);
+  expect(SWITCHABLE_ROLES.filter((r) => hasSwitch(r, "manage_credentials"))).toEqual(["admin"]);
+  const never = (role: "sales" | "admin") => fixedPermissions(role).filter((p) => !p.allowed).map((p) => p.label);
+  expect(never("sales").join()).toMatch(/sales settings.*credentials/);
+  expect(never("admin").join()).not.toMatch(/sales settings|credentials/);
+});
 
 describe("fixedPermissions", () => {
   it("owners can do everything", () => {

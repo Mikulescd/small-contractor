@@ -1,7 +1,7 @@
 -- Role permission switches (0010). Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email, aud, role, email_confirmed_at) values
   ('21000000-0000-4000-a000-000000000001', 'rp-owner@test.local',  'authenticated', 'authenticated', now()),
@@ -20,6 +20,9 @@ select lives_ok($$ select public.create_company('Perm Co', 'Owner') $$, 'owner c
 select results_eq($$ select role::text, allowed from role_permissions where permission = 'send_password_reset' order by role $$,
   $$ values ('admin', true), ('crew', false), ('office', false), ('sales', false) $$,
   'new companies start with admins allowed, others not');
+select results_eq($$ select role::text, permission, allowed from role_permissions where permission like 'manage%' order by permission, role $$,
+  $$ values ('admin', 'manage_credentials', false), ('admin', 'manage_sales', false), ('office', 'manage_sales', false) $$,
+  'managing sales settings and credentials starts off');
 reset role;
 insert into memberships (company_id, user_id, role)
   select id, '21000000-0000-4000-a000-000000000002', 'admin' from companies where name = 'Perm Co';
@@ -37,7 +40,7 @@ select throws_ok($$ insert into role_permissions (company_id, role, permission) 
 with x as (delete from role_permissions returning 1) select is(count(*)::int, 0, 'app users cannot delete rows') from x;
 
 select pg_temp.as_user('21000000-0000-4000-a000-000000000002'); -- admin
-select is((select count(*)::int from role_permissions), 13, 'admin sees every switch');
+select is((select count(*)::int from role_permissions), 16, 'admin sees every switch');
 with x as (update role_permissions set allowed = true returning 1) select is(count(*)::int, 0, 'admin cannot change switches') from x;
 
 select pg_temp.as_user('21000000-0000-4000-a000-000000000003'); -- office
@@ -47,7 +50,7 @@ with x as (update role_permissions set allowed = true returning 1) select is(cou
 select pg_temp.as_user('22000000-0000-4000-a000-000000000001'); -- not in the company
 select is((select count(*)::int from role_permissions), 0, 'outsiders see nothing');
 reset role;
-select is((select count(*)::int from companies c where (select count(*) from role_permissions r where r.company_id = c.id) <> 13), 0,
+select is((select count(*)::int from companies c where (select count(*) from role_permissions r where r.company_id = c.id) <> 16), 0,
   'every company has its switches');
 
 select * from finish();

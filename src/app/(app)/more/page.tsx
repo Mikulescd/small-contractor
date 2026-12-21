@@ -16,7 +16,10 @@ export const metadata = { title: "More · ContractorCRM" };
 export default async function MorePage() {
   const { id, membership, fullName, email } = await requireMembership();
   // Admins can always read the link (they set it), so check the switch as well.
-  const canSeeTraining = await hasPermission(membership, "view_training");
+  const [canSeeTraining, managesSales] = await Promise.all([
+    hasPermission(membership, "view_training"),
+    hasPermission(membership, "manage_sales"),
+  ]);
   const [trainingUrl, company, tier] = await Promise.all([
     canSeeTraining ? getTrainingUrl(membership.companyId) : null,
     getCompanyProfile(membership.companyId),
@@ -82,7 +85,7 @@ export default async function MorePage() {
             <ExternalLinkIcon aria-hidden />
           </a>
         ) : null}
-        {isAdminRole(membership.role) ? (
+        {isAdminRole(membership.role) || managesSales ? (
           <ButtonLink href="/settings" variant="outline" size="touch" className="justify-between">
             <span className="inline-flex items-center gap-2">
               <SettingsIcon aria-hidden />

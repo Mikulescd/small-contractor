@@ -15,7 +15,7 @@ import { TierSelect } from "./tier-select";
 
 type Props = {
   invites: PendingInvite[];
-  /** Sales tiers to choose from; null for anyone but owners. */
+  /** Sales tiers to choose from; null for anyone who can't manage them. */
   tiers: SalesTier[] | null;
   tierByInvite: Record<string, string>;
 };

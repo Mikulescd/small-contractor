@@ -49,7 +49,7 @@ export async function getTrainingUrl(companyId: string): Promise<string | null> 
   return data?.training_url ?? null;
 }
 
-/** Saved DocuSign settings without the private key (owners only, by RLS). */
+/** Saved DocuSign settings without the private key (only for people who manage credentials, by RLS). */
 export async function getDocusignConfig(companyId: string): Promise<DocusignConfig | null> {
   const supabase = await createClient();
   const { data, error } = await supabase

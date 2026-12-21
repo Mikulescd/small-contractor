@@ -19,7 +19,7 @@ type Props = {
   myRole: UserRole;
   myUserId: string;
   canResetPasswords: boolean;
-  /** Sales tiers to choose from; null for anyone but owners. */
+  /** Sales tiers to choose from; null for anyone who can't manage them. */
   tiers: SalesTier[] | null;
   tierByUser: Record<string, string>;
 };

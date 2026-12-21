@@ -108,6 +108,66 @@ test("an owner sets up tiers, gives them to reps, and controls what reps see", a
   await sam.context().close();
 });
 
+test("owners can let admins and office manage sales settings, and admins credentials", async ({ page, browser }) => {
+  test.slow(); // three people
+  await signUpWithCompany(page, "Switch Roofing");
+  await openSales(page);
+  await addTier(page, "Tier 1", "10");
+  const ada = await inviteAndJoin(browser, page, "Ada Admin", "admin", "Switch Roofing");
+  const otis = await inviteAndJoin(browser, page, "Otis Office", "office", "Switch Roofing");
+  const menu = (p: Page, title: string) => main(p).getByText(title, { exact: true });
+
+  // Everything starts off.
+  await ada.goto("/settings");
+  await expect(menu(ada, "Crew settings")).toBeVisible();
+  await expect(menu(ada, "Sales settings")).toHaveCount(0);
+  await expect(menu(ada, "Third-party credentials")).toHaveCount(0);
+  await otis.goto("/more");
+  await expect(main(otis).getByRole("link", { name: "Team" })).toBeVisible();
+  await expect(main(otis).getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await otis.goto("/settings");
+  await expect(otis).toHaveURL(/\/more$/);
+
+  await page.goto("/settings");
+  await menu(page, "User permissions").click();
+  for (const name of [
+    "Admin: Manage sales settings, and each rep's tier and rate",
+    "Office: Manage sales settings, and each rep's tier and rate",
+    "Admin: Change third-party credentials",
+  ]) {
+    const permission = main(page).getByRole("switch", { name });
+    await expect(permission).not.toBeChecked();
+    await permission.click();
+    await expect(permission).toBeChecked();
+  }
+  await expect(main(page).getByRole("switch", { name: /^(Office|Sales|Crew): Change third-party/ })).toHaveCount(0);
+  await expect(main(page).getByRole("switch", { name: /^(Sales|Crew): Manage sales/ })).toHaveCount(0);
+  expect(await fits(page)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("permissions.png"), fullPage: true });
+
+  // The admin gets both menus.
+  await ada.reload();
+  await expect(menu(ada, "Third-party credentials")).toBeVisible();
+  await menu(ada, "Sales settings").click();
+  await addTier(ada, "Tier 2", "15");
+
+  // Office gets a Settings page with only the sales menu, and tiers on the Team page.
+  await otis.goto("/more");
+  await main(otis).getByRole("link", { name: "Settings" }).click();
+  await menu(otis, "Sales settings").click();
+  await expect(main(otis).getByRole("button", { name: "Edit Tier 2" })).toBeVisible();
+  await expect(menu(otis, "Crew settings")).toHaveCount(0);
+  await expect(menu(otis, "User permissions")).toHaveCount(0);
+  expect(await fits(otis)).toBe(true);
+  const sam = await inviteAndJoin(browser, page, "Sam Sales", "sales", "Switch Roofing");
+  await otis.goto("/team");
+  await field(otis, "Sales tier for Sam Sales").selectOption({ label: "Tier 2 (15%)" });
+  await expect(field(otis, "Sales tier for Sam Sales").locator("option", { hasText: "Choose a tier" })).toHaveCount(0);
+  await sam.goto("/more");
+  await expect(main(sam).getByText("Tier 2 (15%)")).toBeVisible();
+  for (const p of [ada, otis, sam]) await p.context().close();
+});
+
 test("an admin invites a rep without seeing tiers, and the owner is told to choose one", async ({ page, browser }) => {
   test.slow(); // three people
   await signUpWithCompany(page, "Notice Roofing");

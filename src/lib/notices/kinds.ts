@@ -8,7 +8,7 @@ export const NOTICE_LABELS: Record<NoticeKind, string> = {
   reminder: "Reminder",
   text_crew: "Text your crew",
   text_leaders: "Text the sales rep and crew leader",
-  choose_tier: "Choose a sales rep's tier (owners)",
+  choose_tier: "Choose a sales rep's tier",
 };
 
 export function isNoticeKind(value: string): value is NoticeKind {

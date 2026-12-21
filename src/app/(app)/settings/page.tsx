@@ -32,6 +32,7 @@ import {
   getCrewSettings,
   getDocusignConfig,
   getTrainingUrl,
+  hasPermission,
   rolesWithPermission,
 } from "@/lib/settings/queries";
 import { listTeam } from "@/lib/team/queries";
@@ -40,9 +41,24 @@ export const metadata = { title: "Settings · ContractorCRM" };
 
 export default async function SettingsPage() {
   const { membership } = await requireMembership();
-  if (!isAdminRole(membership.role)) redirect("/more");
+  const [managesSales, managesCredentials] = await Promise.all([
+    hasPermission(membership, "manage_sales"),
+    hasPermission(membership, "manage_credentials"),
+  ]);
+  if (!isAdminRole(membership.role)) {
+    if (!managesSales) redirect("/more");
+    // Office with the sales switch on: just that menu.
+    return (
+      <>
+        <PageHeader title="Settings" back={{ href: "/more", label: "More" }} />
+        <div className="grid gap-4 p-4 md:max-w-4xl md:p-8">
+          <SalesMenu companyId={membership.companyId} />
+        </div>
+      </>
+    );
+  }
   const canEdit = membership.role === "owner";
-  const [switches, trainingUrl, docusign, company, crewSettings, crews, crewWorkers, wording, sales] = await Promise.all([
+  const [switches, trainingUrl, docusign, company, crewSettings, crews, crewWorkers, wording] = await Promise.all([
     Promise.all(
       SWITCHABLE_PERMISSIONS.map(async (permission) => ({
         permission,
@@ -50,13 +66,12 @@ export default async function SettingsPage() {
       })),
     ),
     getTrainingUrl(membership.companyId),
-    canEdit ? getDocusignConfig(membership.companyId) : null,
+    managesCredentials ? getDocusignConfig(membership.companyId) : null,
     getCompanyProfile(membership.companyId),
     getCrewSettings(membership.companyId),
     listCrews(membership.companyId),
     listCrewWorkers(membership.companyId),
     getTextWording(membership.companyId),
-    canEdit ? getSales(membership.companyId) : null,
   ]);
 
   const workerLeaders = crews.flatMap((c) => {
@@ -149,26 +164,12 @@ export default async function SettingsPage() {
             <PhoneNoticeKinds kinds={crewSettings.pushKinds} canEdit={isAdminRole(membership.role)} />
           </section>
         </SettingsMenu>
-        {sales ? (
-          <SettingsMenu title="Sales settings" description="Sales rep tiers and commission rates">
-            <p className="text-sm text-muted-foreground">
-              Only owners see this. Each tier has a commission rate, and each sales rep has one tier. Choose a rep&apos;s
-              tier on the Team page or when you invite them.
-            </p>
-            <SalesTiers tiers={sales.tiers} reps={sales.reps} />
-            <section aria-labelledby="reps-see-tier-heading" className="grid gap-2 border-t pt-4">
-              <h3 id="reps-see-tier-heading" className="font-semibold">
-                What sales reps see
-              </h3>
-              <RepsSeeTierSwitch on={sales.repsSeeTier} />
-              <p className="text-sm text-muted-foreground">They see it under More. They never see anyone else&apos;s.</p>
-            </section>
-          </SettingsMenu>
-        ) : null}
-        {canEdit ? (
+        {managesSales ? <SalesMenu companyId={membership.companyId} /> : null}
+        {managesCredentials ? (
           <SettingsMenu title="Third-party credentials" description="Keys for services like DocuSign">
             <p className="text-sm text-muted-foreground">
-              Only owners see this. The private key is stored encrypted and never shown again.
+              The private key is stored encrypted and never shown again. Owners choose whether admins can change it, in
+              User permissions.
             </p>
             <DocusignForm saved={docusign} />
           </SettingsMenu>
@@ -184,8 +185,8 @@ export default async function SettingsPage() {
   );
 }
 
-/** Tiers with the names of the reps on each (owners only). */
-async function getSales(companyId: string) {
+/** Only for people who manage sales settings (RLS gives others nothing). */
+async function SalesMenu({ companyId }: { companyId: string }) {
   const [tiers, tierByUser, team, seeTier] = await Promise.all([
     listSalesTiers(companyId),
     repTiers(companyId),
@@ -197,7 +198,22 @@ async function getSales(companyId: string) {
     const tierId = tierByUser[m.userId];
     if (tierId) (reps[tierId] ??= []).push(m.fullName ?? m.email ?? "Unnamed member");
   }
-  return { tiers, reps, repsSeeTier: seeTier };
+  return (
+    <SettingsMenu title="Sales settings" description="Sales rep tiers and commission rates">
+      <p className="text-sm text-muted-foreground">
+        Each tier has a commission rate, and each sales rep has one tier. Choose a rep&apos;s tier on the Team page or
+        when inviting them. Owners choose who else can manage this, in User permissions.
+      </p>
+      <SalesTiers tiers={tiers} reps={reps} />
+      <section aria-labelledby="reps-see-tier-heading" className="grid gap-2 border-t pt-4">
+        <h3 id="reps-see-tier-heading" className="font-semibold">
+          What sales reps see
+        </h3>
+        <RepsSeeTierSwitch on={seeTier} />
+        <p className="text-sm text-muted-foreground">They see it under More. They never see anyone else&apos;s.</p>
+      </section>
+    </SettingsMenu>
+  );
 }
 
 function RoleCard({ role, children }: { role: UserRole; children: React.ReactNode }) {

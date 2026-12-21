@@ -14,17 +14,17 @@ export default async function TeamPage() {
   const me = await requireMembership();
   const { role, companyId } = me.membership;
   const admin = isAdminRole(role);
-  const owner = role === "owner";
+  const managesSales = await hasPermission(me.membership, "manage_sales");
   const [members, invites, canResetPasswords, allTiers, tierByUser, tierByInvite] = await Promise.all([
     listTeam(companyId),
     admin ? listInvites(companyId) : [],
     hasPermission(me.membership, "send_password_reset"),
-    owner ? listSalesTiers(companyId) : [],
-    owner ? repTiers(companyId) : {},
-    owner ? inviteTiers(companyId) : {},
+    managesSales ? listSalesTiers(companyId) : [],
+    managesSales ? repTiers(companyId) : {},
+    managesSales ? inviteTiers(companyId) : {},
   ]);
-  // Only owners see tiers and rates.
-  const tiers = owner ? allTiers.filter((t) => !t.retired) : null;
+  // Null hides tiers and rates.
+  const tiers = managesSales ? allTiers.filter((t) => !t.retired) : null;
 
   return (
     <>

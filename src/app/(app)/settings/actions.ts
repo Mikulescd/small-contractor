@@ -3,6 +3,7 @@
 import { isAdminRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { revalidateApp } from "@/lib/revalidate";
+import { hasPermission } from "@/lib/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 import {
   docusignSchema,
@@ -13,6 +14,8 @@ import {
   type RolePermissionInput,
   type TrainingLinkInput,
 } from "@/lib/validation/settings";
+
+const NO_CREDENTIALS = { error: "You don't have permission to change credentials." };
 
 /** Owners only (RLS enforces it too). */
 export async function setRolePermission(input: RolePermissionInput): Promise<{ error: string } | undefined> {
@@ -47,10 +50,10 @@ export async function saveTrainingLink(input: TrainingLinkInput): Promise<{ erro
   revalidateApp();
 }
 
-/** Owners only (the database function enforces it too). The private key goes to Supabase Vault, encrypted. */
+/** Owners, and admins if switched on (the database function enforces it too). The private key goes to Supabase Vault, encrypted. */
 export async function saveDocusign(input: DocusignInput): Promise<{ error: string } | undefined> {
   const { membership } = await requireMembership();
-  if (membership.role !== "owner") return { error: "Only owners can manage credentials." };
+  if (!(await hasPermission(membership, "manage_credentials"))) return NO_CREDENTIALS;
   const parsed = docusignSchema.safeParse(input);
   if (!parsed.success) return { error: "Check the DocuSign details and try again." };
 
@@ -67,10 +70,10 @@ export async function saveDocusign(input: DocusignInput): Promise<{ error: strin
   revalidateApp();
 }
 
-/** Owners only. A database trigger erases the encrypted key as well. */
+/** Owners, and admins if switched on. A database trigger erases the encrypted key as well. */
 export async function removeDocusign(): Promise<{ error: string } | undefined> {
   const { membership } = await requireMembership();
-  if (membership.role !== "owner") return { error: "Only owners can manage credentials." };
+  if (!(await hasPermission(membership, "manage_credentials"))) return NO_CREDENTIALS;
 
   const supabase = await createClient();
   const { data, error } = await supabase

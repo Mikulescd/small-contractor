@@ -1,7 +1,14 @@
 import type { UserRole } from "@/lib/auth/types";
 
-/** Permissions an owner can switch per role. Keep in step with the role_permissions check (migration 0020). */
-export const SWITCHABLE_PERMISSIONS = ["view_all_jobs", "schedule_jobs", "view_training", "send_password_reset"] as const;
+/** Permissions an owner can switch per role. Keep in step with the role_permissions check (migration 0026). */
+export const SWITCHABLE_PERMISSIONS = [
+  "view_all_jobs",
+  "schedule_jobs",
+  "view_training",
+  "send_password_reset",
+  "manage_sales",
+  "manage_credentials",
+] as const;
 export type SwitchablePermission = (typeof SWITCHABLE_PERMISSIONS)[number];
 
 export const PERMISSION_LABELS: Record<SwitchablePermission, string> = {
@@ -9,15 +16,22 @@ export const PERMISSION_LABELS: Record<SwitchablePermission, string> = {
   schedule_jobs: "Schedule work and inspections",
   view_training: "See the training link",
   send_password_reset: "Send password resets to teammates",
+  manage_sales: "Manage sales settings, and each rep's tier and rate",
+  manage_credentials: "Change third-party credentials",
 };
 
 /** Roles that have switches. Owners always have every permission. */
 export const SWITCHABLE_ROLES = ["admin", "sales", "office", "crew"] as const satisfies readonly UserRole[];
 export type SwitchableRole = (typeof SWITCHABLE_ROLES)[number];
 
-/** Admins always see every job and crew only assigned ones, so "view_all_jobs" is for sales and office. Crew never schedule. */
+/**
+ * Admins always see every job and crew only assigned ones, so "view_all_jobs" is for sales and office.
+ * Crew never schedule. Only admins and office can be given sales settings, and only admins credentials.
+ */
 export function hasSwitch(role: SwitchableRole, permission: SwitchablePermission): boolean {
   if (permission === "view_all_jobs") return role === "sales" || role === "office";
+  if (permission === "manage_sales") return role === "admin" || role === "office";
+  if (permission === "manage_credentials") return role === "admin";
   return permission !== "schedule_jobs" || role !== "crew";
 }
 
@@ -38,6 +52,10 @@ export function fixedPermissions(role: UserRole): FixedPermission[] {
       : role === "crew"
         ? [{ label: "See jobs assigned to them or their crew, with the contact and address", allowed: true }]
         : [];
+  // Shown as "can't" for roles that have no switch for it. Owners get these lines from the switch list.
+  const neverManages: FixedPermission[] = (["manage_sales", "manage_credentials"] as const)
+    .filter((p) => role !== "owner" && !hasSwitch(role, p))
+    .map((p) => ({ label: PERMISSION_LABELS[p], allowed: false }));
   return [
     ...seesJobs,
     { label: staff ? "Move any job they can see to another stage" : "Move their assigned jobs to another stage", allowed: true },
@@ -60,7 +78,7 @@ export function fixedPermissions(role: UserRole): FixedPermission[] {
       allowed: admin,
     },
     { label: "Change the company profile, crew settings and training link", allowed: admin },
-    { label: "Set sales tiers and rates, and choose each rep's tier", allowed: owner },
-    { label: "Change these permissions and third-party credentials", allowed: owner },
+    ...neverManages,
+    { label: "Change these permissions", allowed: owner },
   ];
 }

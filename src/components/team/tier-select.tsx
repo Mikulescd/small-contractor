@@ -17,7 +17,7 @@ type Props = {
   target: { userId: string } | { invitationId: string };
 };
 
-/** A sales rep's tier, or the one an invited rep starts on. Saves right away. Owners only. */
+/** A sales rep's tier, or the one an invited rep starts on. Saves right away. */
 export function TierSelect({ name, tiers, tierId, target }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);

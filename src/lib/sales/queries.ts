@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type SalesTier = { id: string; name: string; rateBp: number; used: boolean; retired: boolean };
 
-/** Every tier, highest rate last. Owners only: RLS gives admins nothing. */
+/** Every tier, highest rate last. Only for people who manage sales settings; RLS gives others nothing. */
 export async function listSalesTiers(companyId: string): Promise<SalesTier[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -24,7 +24,7 @@ export async function listSalesTiers(companyId: string): Promise<SalesTier[]> {
   }));
 }
 
-/** Each sales rep's tier, by user id (owners only). */
+/** Each sales rep's tier, by user id (for people who manage sales settings). */
 export async function repTiers(companyId: string): Promise<Record<string, string>> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("sales_rep_tiers").select("user_id, tier_id").eq("company_id", companyId);
@@ -32,7 +32,7 @@ export async function repTiers(companyId: string): Promise<Record<string, string
   return Object.fromEntries(data.map((r) => [r.user_id, r.tier_id]));
 }
 
-/** The tier picked on each open invite, by invitation id (owners only). */
+/** The tier picked on each open invite, by invitation id (for people who manage sales settings). */
 export async function inviteTiers(companyId: string): Promise<Record<string, string>> {
   const supabase = await createClient();
   const { data, error } = await supabase
