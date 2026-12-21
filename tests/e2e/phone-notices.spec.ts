@@ -11,7 +11,7 @@ test("phone notices: the company picks which kinds, each person turns them on pe
   await page.goto("/settings");
   await main(page).getByText("Crew settings", { exact: true }).click();
   const kinds = main(page).getByRole("list", { name: "Kinds of phone notices" });
-  await expect(kinds.getByRole("switch")).toHaveCount(7);
+  await expect(kinds.getByRole("switch")).toHaveCount(11);
   for (const s of await kinds.getByRole("switch").all()) await expect(s).toHaveAttribute("aria-checked", "true");
   const reminder = kinds.getByRole("switch", { name: "Phone notices: Reminder" });
   await reminder.click();
