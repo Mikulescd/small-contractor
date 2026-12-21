@@ -138,6 +138,20 @@ export type FieldValues = {
   owner: { name: string | null; title: string | null; date: string | null };
 };
 
+export const SAMPLE_NAMES: Record<Signer, string> = { rep: "Sample Contractor", owner: "Sample Owner" };
+
+/** Made-up values for previewing a template: today's date everywhere, and sample names. */
+export function sampleValues(today: string, companyName: string): FieldValues {
+  return {
+    effectiveDate: today,
+    rateBp: 1000,
+    tierName: "Sample tier",
+    companyName,
+    rep: { name: SAMPLE_NAMES.rep, date: today },
+    owner: { name: SAMPLE_NAMES.owner, title: "Owner", date: today },
+  };
+}
+
 /** The text a box shows, or null if it's empty for now (someone hasn't signed yet). */
 export function fieldText(f: TemplateField, v: FieldValues): string | null {
   switch (f.type) {

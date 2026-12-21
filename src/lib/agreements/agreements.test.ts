@@ -2,7 +2,17 @@
 import { PDFDocument, degrees } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
-import { clampField, fieldsReady, fieldsSchema, fieldText, formatDate, type FieldValues, type TemplateField } from "./fields";
+import {
+  clampField,
+  fieldsReady,
+  fieldsSchema,
+  fieldText,
+  formatDate,
+  SAMPLE_NAMES,
+  sampleValues,
+  type FieldValues,
+  type TemplateField,
+} from "./fields";
 import { inspectPdf, sha256Hex, stampAgreement } from "./stamp";
 
 // A 1×1 transparent PNG.
@@ -96,5 +106,20 @@ describe("agreement PDFs", () => {
     const doc = await PDFDocument.load(out);
     expect(doc.getPageCount()).toBe(2);
     expect(sha256Hex(out)).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("makes a sample with today's date, sample names and written signatures", async () => {
+    const v = sampleValues("2027-01-05", "Acme Roofing");
+    expect(fieldText(box({ type: "name", signer: "rep" }), v)).toBe("Sample Contractor");
+    expect(fieldText(box({ type: "date", signer: "owner" }), v)).toBe("January 5, 2027");
+    expect(fieldText(box({ type: "effective_date" }), v)).toBe("January 5, 2027");
+    const out = await stampAgreement({
+      template: await blankPdf(),
+      fields: [box({ type: "signature", signer: "rep", h: 0.05 }), box({ id: "o", type: "signature", signer: "owner", y: 0.5, h: 0.05 })],
+      values: v,
+      signatures: {},
+      signatureText: SAMPLE_NAMES,
+    });
+    expect((await PDFDocument.load(out)).getPageCount()).toBe(1);
   });
 });

@@ -87,9 +87,22 @@ test("a rep and an owner sign an Independent Contractor Agreement, and the tier 
   await samplePdf(pdf);
   await main(page).locator('input[type="file"][accept*="pdf"]').setInputFiles(pdf);
   await expect(page).toHaveURL(/\/settings\/agreements\//);
+  await expect(main(page).locator('[aria-busy="false"]')).toHaveCount(1); // the PDF finished drawing
   await placeBox(page, "Sales rep: signature", "Sales rep: signature", 0.1, 0.8);
   await placeBox(page, "Owner: signature", "Owner: signature", 0.55, 0.8);
   await placeBox(page, "Commission rate (number only, like 12.5)", "Commission rate", 0.3, 0.3);
+  // A sample before saving: the editor steps aside, then comes back with the boxes still unsaved.
+  page.on("console", (m) => m.type() === "error" && console.log("BROWSER:", m.text()));
+  await page.getByRole("button", { name: "Preview" }).click();
+  const sample = main(page).getByRole("region", { name: "Sample preview" });
+  await expect(sample.getByText(/Sample Contractor and Sample Owner/)).toBeVisible();
+  await expect(sample.getByText(/aren't saved yet/)).toBeVisible();
+  await expect(sample.locator('[aria-busy="false"]')).toHaveCount(1); // the sample PDF finished drawing
+  await expect(sample.getByRole("alert")).toHaveCount(0);
+  expect(await fits(page)).toBe(true);
+  await page.screenshot({ path: info.outputPath("preview.png"), fullPage: true });
+  await sample.getByRole("button", { name: "Back to boxes" }).first().click();
+  await expect(main(page).getByRole("button", { name: "Commission rate box" })).toBeVisible();
   await page.getByRole("button", { name: "Save boxes" }).click();
   await expect(main(page).getByText("Boxes saved.")).toBeVisible();
   expect(await fits(page)).toBe(true);
@@ -112,6 +125,7 @@ test("a rep and an owner sign an Independent Contractor Agreement, and the tier 
   await sam.getByRole("link", { name: /Please sign your Independent Contractor Agreement/ }).click();
   await expect(sam).toHaveURL(/\/agreements\//);
   await expect(main(sam).getByText("Tier: Tier 2 (12.5%)")).toBeVisible();
+  await expect(main(sam).locator('[aria-busy="false"]')).toHaveCount(1);
   await sam.getByRole("button", { name: "Sign", exact: true }).click();
   await expect(main(sam).getByText("Sign in the box first.")).toBeVisible();
   await draw(sam);

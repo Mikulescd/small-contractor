@@ -6,7 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import { saveTemplateFields } from "@/app/(app)/settings/agreement-actions";
 import { FormMessage } from "@/components/form-field";
 import { SelectField } from "@/components/select-field";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   clampField,
   DATE_FORMAT_LABELS,
@@ -51,6 +51,8 @@ export function FieldEditor({ templateId, pdfUrl, pages, fields: initial, locked
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const drag = useRef<Drag | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
   const armed = FIELD_CHOICES.find((c) => c.key === choice);
   const current = fields.find((f) => f.id === selected);
 
@@ -58,6 +60,36 @@ export function FieldEditor({ templateId, pdfUrl, pages, fields: initial, locked
     setFields(next);
     setDirty(true);
     setMessage(null);
+  }
+
+  /** A real sample PDF of the boxes as they are now, saved or not. */
+  async function preview() {
+    setMessage(null);
+    setPreviewing(true);
+    try {
+      const response = await fetch(`/settings/agreements/${templateId}/preview`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fields }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      const url = URL.createObjectURL(await response.blob());
+      setPreviewUrl((before) => {
+        if (before) URL.revokeObjectURL(before);
+        return url;
+      });
+      setSelected(null);
+      window.scrollTo({ top: 0 });
+    } catch {
+      setMessage({ tone: "error", text: "Couldn't make the preview. Check your connection and try again." });
+    } finally {
+      setPreviewing(false);
+    }
+  }
+
+  function closePreview() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
   }
 
   function place(page: number, e: React.PointerEvent<HTMLDivElement>) {
@@ -115,7 +147,27 @@ export function FieldEditor({ templateId, pdfUrl, pages, fields: initial, locked
   const ready = fieldsReady(fields);
   return (
     <div className="grid gap-4">
-      {locked ? (
+      {previewUrl ? (
+        <section aria-label="Sample preview" className="grid gap-3">
+          <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm">
+            A sample with today&apos;s date and the names Sample Contractor and Sample Owner, written where the signatures
+            go. {dirty ? "Your box changes aren't saved yet." : null}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" size="touch" onClick={closePreview}>
+              Back to boxes
+            </Button>
+            <a href={previewUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "touch" })}>
+              Full size
+            </a>
+          </div>
+          <PdfPages url={previewUrl} pages={pages} />
+          <Button type="button" size="touch" onClick={closePreview}>
+            Back to boxes
+          </Button>
+        </section>
+      ) : null}
+      {previewUrl ? null : locked ? (
         <FormMessage tone="success">
           Agreements were sent with this template, so its boxes can&apos;t change. To change them, upload the PDF again in
           Sales settings.
@@ -155,7 +207,7 @@ export function FieldEditor({ templateId, pdfUrl, pages, fields: initial, locked
         </div>
       )}
 
-      <ul className="grid gap-1 text-sm" aria-label="Needed before sending">
+      <ul className={cn("grid gap-1 text-sm", previewUrl && "hidden")} aria-label="Needed before sending">
         {(["rep", "owner"] as const).map((s) => {
           const has = fields.some((f) => f.type === "signature" && f.signer === s);
           const Icon = has ? CheckIcon : XIcon;
@@ -168,6 +220,7 @@ export function FieldEditor({ templateId, pdfUrl, pages, fields: initial, locked
         })}
       </ul>
 
+      {previewUrl ? null : (
       <PdfPages
         url={pdfUrl}
         pages={pages}
@@ -215,7 +268,9 @@ export function FieldEditor({ templateId, pdfUrl, pages, fields: initial, locked
         )}
       />
 
-      {current && !locked ? (
+      )}
+
+      {current && !locked && !previewUrl ? (
         <div className="sticky bottom-20 grid gap-3 rounded-xl border bg-background p-4 shadow-md md:bottom-4">
           <p className="font-medium">{fieldLabel(current)}</p>
           {hasFormat(current) ? (
@@ -254,12 +309,19 @@ export function FieldEditor({ templateId, pdfUrl, pages, fields: initial, locked
       ) : null}
 
       {message ? <FormMessage tone={message.tone}>{message.text}</FormMessage> : null}
-      {locked ? null : (
+      {previewUrl ? null : (
         <div className="grid gap-2">
-          <Button type="button" size="touch" disabled={pending || !dirty} onClick={save}>
-            {pending ? "Saving…" : dirty ? "Save boxes" : "Saved"}
-          </Button>
-          {!ready ? (
+          <div className={cn("grid gap-2", !locked && "grid-cols-2")}>
+            <Button type="button" variant="outline" size="touch" disabled={previewing || fields.length === 0} onClick={preview}>
+              {previewing ? "Making preview…" : "Preview"}
+            </Button>
+            {locked ? null : (
+              <Button type="button" size="touch" disabled={pending || !dirty} onClick={save}>
+                {pending ? "Saving…" : dirty ? "Save boxes" : "Saved"}
+              </Button>
+            )}
+          </div>
+          {!ready && !locked ? (
             <p className="text-sm text-muted-foreground">
               Agreements can be sent once there&apos;s a box for each signature.
             </p>

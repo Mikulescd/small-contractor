@@ -15,15 +15,18 @@ type Props = {
 type PdfModule = typeof import("pdfjs-dist");
 let pdfjs: Promise<PdfModule> | null = null;
 
-/** Loads pdf.js once, with its worker, only in the browser. */
+/** Loads pdf.js once, only in the browser. */
 function loadPdfjs(): Promise<PdfModule> {
-  pdfjs ??= import("pdfjs-dist").then((lib) => {
-    lib.GlobalWorkerOptions.workerPort = new Worker(new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), {
-      type: "module",
-    });
-    return lib;
-  });
+  pdfjs ??= import("pdfjs-dist");
   return pdfjs;
+}
+
+/**
+ * Each viewer gets its own worker and closes it when it goes away. A shared one would be shut down
+ * by one viewer closing just as another (say, a preview replacing the box editor) starts using it.
+ */
+function newWorkerPort(): Worker {
+  return new Worker(new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), { type: "module" });
 }
 
 /** The PDF's pages, one under the other, as wide as the screen allows. */
@@ -38,8 +41,16 @@ export function PdfPages({ url, pages, overlay }: Props) {
     (async () => {
       try {
         const lib = await loadPdfjs();
-        const task = lib.getDocument({ url });
-        destroy = () => void task.destroy();
+        if (cancelled) return;
+        const port = newWorkerPort();
+        const worker = lib.PDFWorker.create({ port });
+        const task = lib.getDocument({ url, worker });
+        destroy = () => {
+          void task.destroy().finally(() => {
+            worker.destroy();
+            port.terminate();
+          });
+        };
         const doc = await task.promise;
         for (let i = 0; i < doc.numPages && !cancelled; i++) {
           const canvas = canvases.current[i];

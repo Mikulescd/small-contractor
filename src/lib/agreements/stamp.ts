@@ -56,9 +56,15 @@ function rectOf(page: PDFPage, f: TemplateField) {
   };
 }
 
-function drawFitted(page: PDFPage, font: PDFFont, raw: string, r: { x: number; y: number; w: number; h: number }) {
+function drawFitted(
+  page: PDFPage,
+  font: PDFFont,
+  raw: string,
+  r: { x: number; y: number; w: number; h: number },
+  maxSize = 12,
+) {
   const text = drawable(font, raw);
-  let size = Math.min(r.h * 0.75, 12);
+  let size = Math.min(r.h * 0.75, maxSize);
   while (size > 5 && font.widthOfTextAtSize(text, size) > r.w - 2) size -= 0.5;
   page.drawText(text, { x: r.x + 1, y: r.y + (r.h - size) / 2 + size * 0.2, size, font, color: rgb(0, 0, 0) });
 }
@@ -72,6 +78,8 @@ export type StampInput = {
   fields: TemplateField[];
   values: FieldValues;
   signatures: Partial<Record<Signer, string>>;
+  /** For a preview: a name written in slanted type where there's no signature image. */
+  signatureText?: Partial<Record<Signer, string>>;
   /** Lines for the signing record added as the last page. Omit for a preview. */
   record?: { heading: string; lines: string[] };
 };
@@ -80,6 +88,7 @@ export type StampInput = {
 export async function stampAgreement(input: StampInput): Promise<Uint8Array> {
   const doc = await PDFDocument.load(input.template);
   const font = await doc.embedFont(StandardFonts.Helvetica);
+  const slanted = input.signatureText ? await doc.embedFont(StandardFonts.HelveticaOblique) : null;
   const pages = doc.getPages();
   const images = new Map<Signer, Awaited<ReturnType<PDFDocument["embedPng"]>>>();
   for (const [signer, url] of Object.entries(input.signatures) as [Signer, string][]) {
@@ -92,6 +101,8 @@ export async function stampAgreement(input: StampInput): Promise<Uint8Array> {
     const r = rectOf(page, f);
     if (f.type === "signature") {
       const image = f.signer ? images.get(f.signer) : undefined;
+      const sample = f.signer ? input.signatureText?.[f.signer] : undefined;
+      if (!image && sample && slanted) drawFitted(page, slanted, sample, r, 24);
       if (!image) continue;
       const scale = Math.min(r.w / image.width, r.h / image.height);
       const w = image.width * scale;
