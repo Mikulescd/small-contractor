@@ -1,8 +1,8 @@
 /** Pages anyone can open. Everything else requires a signed-in user. */
 const AUTH_PAGES = ["/login", "/signup"];
-// Invite links must open for people who aren't signed up yet.
+// Invite links must open for people who aren't signed up yet; signing links (/sign/) work without a sign-in.
 // Forgot password stays open to signed-in people too: a failed reset link lands there.
-const PUBLIC_PREFIXES = ["/auth/", "/invite/", "/forgot-password"];
+const PUBLIC_PREFIXES = ["/auth/", "/invite/", "/sign/", "/forgot-password"];
 
 export const HOME_PATH = "/jobs";
 

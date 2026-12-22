@@ -176,6 +176,8 @@ function MemberRow({
             companyId={companyId}
             userId={member.userId}
             name={name}
+            phone={member.phone}
+            email={member.email}
             agreements={agreements}
             agreementName={agreementName}
             tiers={tiers}

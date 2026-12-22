@@ -5,9 +5,12 @@ import { z } from "zod";
 
 import { formatDate, type FieldValues } from "@/lib/agreements/fields";
 import { signedPathFor } from "@/lib/agreements/files";
-import { AGREEMENT_BUCKET, getAgreement, getTemplate } from "@/lib/agreements/queries";
+import { LINK_METHODS, linkEmail, linkText, newLinkToken, signingUrl, type LinkMethod } from "@/lib/agreements/links";
+import { AGREEMENT_BUCKET, getAgreement, getLinkDays, getTemplate } from "@/lib/agreements/queries";
 import { inspectPdf, sha256Hex, stampAgreement } from "@/lib/agreements/stamp";
+import { METHOD_LABELS } from "@/lib/agreements/status";
 import { requireMembership } from "@/lib/auth/session";
+import { requestOrigin } from "@/lib/request-origin";
 import { revalidateApp } from "@/lib/revalidate";
 import { formatRate } from "@/lib/sales/rates";
 import { todayIn } from "@/lib/schedule/dates";
@@ -19,10 +22,11 @@ import { signSchema, type SignInput } from "@/lib/validation/agreements";
 type Result = { error: string } | undefined;
 
 const NOT_ALLOWED = { error: "You don't have permission to do that." };
+const ALREADY_SIGNED = { error: "This agreement has already been signed." };
 const isId = (value: unknown) => z.uuid().safeParse(value).success;
 const isDate = (value: unknown) => z.iso.date().safeParse(value).success;
 
-/** Messages for the database's rules (migrations 0025 and 0027). */
+/** Messages for the database's rules (migrations 0025, 0027 and 0028). */
 function agreementError(error: { code?: string }): { error: string } {
   switch (error.code) {
     case "AG404":
@@ -31,6 +35,16 @@ function agreementError(error: { code?: string }): { error: string } {
       return { error: "This agreement has already moved on. Refresh the page." };
     case "AG422":
       return { error: "Check the date, signature and file, then try again." };
+    case "AL404":
+      return { error: "This link isn't valid. Ask for a new one." };
+    case "AL409":
+      return ALREADY_SIGNED;
+    case "AL410":
+      return { error: "This link has expired. Ask for a new one." };
+    case "AL411":
+      return { error: "A newer link was sent for this agreement. Use the newest one." };
+    case "AL412":
+      return { error: "This agreement was cancelled or declined." };
     case "AG424":
       return { error: "Set up the agreement template in Sales settings first." };
     case "ST422":
@@ -122,8 +136,12 @@ export async function signAgreement(agreementId: string, input: SignInput): Prom
   const supabase = await createClient();
   const where = await signerDetails();
 
+  const repsOwn = agreement.userId === me.id;
+  if (repsOwn && (agreement.status === "waiting_owner" || agreement.status === "signed") && me.membership.role !== "owner") {
+    return ALREADY_SIGNED;
+  }
   if (agreement.status === "waiting_rep") {
-    if (agreement.userId !== me.id) return NOT_ALLOWED;
+    if (!repsOwn) return NOT_ALLOWED;
     const { error } = await supabase.rpc("sign_agreement_as_rep", {
       p_agreement_id: agreementId,
       p_signature: parsed.data.signature,
@@ -131,6 +149,8 @@ export async function signAgreement(agreementId: string, input: SignInput): Prom
       p_ip: where.ip ?? undefined,
       p_device: where.device ?? undefined,
     });
+    // Signed some other way (a link) a moment ago.
+    if (error?.code === "AG409") return ALREADY_SIGNED;
     if (error) return agreementError(error);
     revalidateApp();
     return;
@@ -175,7 +195,8 @@ export async function signAgreement(agreementId: string, input: SignInput): Prom
         : "",
       `Effective date: ${formatDate(agreement.effectiveDate)}`,
       "",
-      `Sales rep signed as "${agreement.repSignedName}" on ${agreement.repSignedAt ? when(agreement.repSignedAt) : "unknown"}. ` +
+      `Sales rep signed as "${agreement.repSignedName}" on ${agreement.repSignedAt ? when(agreement.repSignedAt) : "unknown"}` +
+        `${agreement.repMethod ? `, ${METHOD_LABELS[agreement.repMethod]}` : ""}. ` +
         `Address: ${agreement.repIp ?? "unknown"}. Device: ${agreement.repDevice ?? "unknown"}.`,
       `Owner signed as "${parsed.data.name}"${parsed.data.title ? `, ${parsed.data.title}` : ""} on ${when(signedAt.toISOString())}. ` +
         `Address: ${where.ip ?? "unknown"}. Device: ${where.device ?? "unknown"}.`,
@@ -255,4 +276,46 @@ export async function attachSignedAgreement(userId: string, effectiveDate: strin
   });
   if (error) return fail(agreementError(error).error);
   revalidateApp();
+}
+
+export type SigningLink = { url: string; until: string; text: string; subject: string; body: string };
+
+/**
+ * A link the rep can sign with, without signing in, to send by text or email (migration 0028).
+ * A newer link replaces older ones; it works for the company's link-days setting.
+ */
+export async function createSigningLink(agreementId: string, method: LinkMethod): Promise<{ error: string } | SigningLink> {
+  const me = await salesManager();
+  if (!me || !isId(agreementId) || !LINK_METHODS.includes(method)) return NOT_ALLOWED;
+  const { companyId, companyName, fullName } = me.membership;
+  const agreement = await getAgreement(companyId, agreementId);
+  if (!agreement) return { error: "That agreement isn't available. Refresh the page." };
+  if (agreement.status !== "waiting_rep") return { error: "This agreement isn't waiting for the rep. Refresh the page." };
+  const template = agreement.templateId ? await getTemplate(companyId, agreement.templateId) : null;
+  if (!template) return { error: "The agreement template is missing. Contact support." };
+
+  const supabase = await createClient();
+  const [days, zone, origin] = await Promise.all([getLinkDays(companyId), companyTimeZone(companyId), requestOrigin()]);
+  // The rep isn't signed in, so the signing page reads the template through a storage link that
+  // lasts as long as the signing link (plus an hour).
+  const { data: signed, error: urlError } = await supabase.storage
+    .from(AGREEMENT_BUCKET)
+    .createSignedUrl(template.storagePath, days * 86400 + 3600);
+  if (urlError || !signed) return { error: "Couldn't make the link. Please try again." };
+
+  const { token, hash } = newLinkToken();
+  const { data: expiresAt, error } = await supabase.rpc("create_agreement_link", {
+    p_agreement_id: agreement.id,
+    p_method: method,
+    p_token_hash: hash,
+    p_template_url: signed.signedUrl,
+  });
+  if (error || !expiresAt) return error ? agreementError(error) : { error: "Couldn't make the link. Please try again." };
+
+  const url = signingUrl(origin, token);
+  const until = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: zone }).format(
+    new Date(expiresAt),
+  );
+  const input = { url, title: agreement.title, companyName, repName: agreement.repName, senderName: fullName, until };
+  return { url, until, text: linkText(input), ...linkEmail(input) };
 }

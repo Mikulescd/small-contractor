@@ -92,7 +92,6 @@ test("a rep and an owner sign an Independent Contractor Agreement, and the tier 
   await placeBox(page, "Owner: signature", "Owner: signature", 0.55, 0.8);
   await placeBox(page, "Commission rate (number only, like 12.5)", "Commission rate", 0.3, 0.3);
   // A sample before saving: the editor steps aside, then comes back with the boxes still unsaved.
-  page.on("console", (m) => m.type() === "error" && console.log("BROWSER:", m.text()));
   await page.getByRole("button", { name: "Preview" }).click();
   const sample = main(page).getByRole("region", { name: "Sample preview" });
   await expect(sample.getByText(/Sample Contractor and Sample Owner/)).toBeVisible();
@@ -164,6 +163,78 @@ test("a rep and an owner sign an Independent Contractor Agreement, and the tier 
   await page.goto("/team");
   await expect(main(page).getByText(/Agreement: Signed, effective/)).toBeVisible();
   await sam.context().close();
+});
+
+test("a rep signs with a link, without signing in, and older links stop working", async ({ page, browser }, info) => {
+  test.slow();
+  page.on("dialog", (d) => void d.accept());
+  await signUpWithCompany(page, "Link Roofing");
+  await openSales(page);
+  await addTier(page, "Tier 1", "10");
+  const lee = await inviteAndJoin(browser, page, "Lee Link", "Link Roofing", "Tier 1 (10%)");
+  await lee.context().close();
+  await openSales(page);
+  const pdf = info.outputPath("agreement.pdf");
+  await samplePdf(pdf);
+  await main(page).locator('input[type="file"][accept*="pdf"]').setInputFiles(pdf);
+  await expect(main(page).locator('[aria-busy="false"]')).toHaveCount(1);
+  await placeBox(page, "Sales rep: signature", "Sales rep: signature", 0.1, 0.8);
+  await placeBox(page, "Owner: signature", "Owner: signature", 0.55, 0.8);
+  await page.getByRole("button", { name: "Save boxes" }).click();
+  await expect(main(page).getByText("Boxes saved.")).toBeVisible();
+
+  await page.goto("/team");
+  const panel = main(page).getByRole("region", { name: "Agreement for Lee Link" });
+  await panel.getByRole("button", { name: "New agreement…" }).click();
+  await panel.getByRole("button", { name: "Send agreement" }).click();
+  await expect(panel.getByText("Sent to Lee Link to sign.")).toBeVisible();
+
+  // A text link, then an email link, which replaces it.
+  await panel.getByRole("button", { name: "Text link" }).click();
+  const text = panel.getByRole("region", { name: "Text message" });
+  await expect(text.getByLabel("Message")).toHaveValue(/^Hi Lee, please sign your Independent Contractor Agreement with Link Roofing: http\S+\/sign\/\S+ The link works until/);
+  await expect(text.getByText("No phone number for Lee Link. Copy the message instead.")).toBeVisible();
+  const textUrl = (await text.getByLabel("Message").inputValue()).match(/http\S+\/sign\/[\w-]+/)![0];
+  await panel.getByRole("button", { name: "Email link" }).click();
+  const mail = panel.getByRole("region", { name: "Email message" });
+  await expect(mail.getByText("Subject: Please sign your Independent Contractor Agreement")).toBeVisible();
+  await expect(mail.getByRole("button", { name: "Copy message" })).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await page.screenshot({ path: info.outputPath("email-link.png"), fullPage: true });
+  const mailUrl = (await mail.getByLabel("Message").inputValue()).match(/http\S+\/sign\/[\w-]+/)![0];
+  expect(mailUrl).not.toBe(textUrl);
+
+  // Someone who isn't signed in opens them.
+  const ctx = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
+  const visitor = await ctx.newPage();
+  await visitor.goto(textUrl);
+  await expect(visitor.getByRole("heading", { name: "A newer link was sent" })).toBeVisible();
+  await visitor.goto(mailUrl);
+  await expect(main(visitor).getByText("With Link Roofing")).toBeVisible();
+  await expect(main(visitor).locator('[aria-busy="false"]')).toHaveCount(1);
+  await expect(main(visitor).getByRole("alert")).toHaveCount(0);
+  await expect(field(visitor, "Your printed name")).toHaveValue("Lee Link");
+  await draw(visitor);
+  await visitor.getByRole("checkbox").check();
+  expect(await fits(visitor)).toBe(true);
+  await visitor.screenshot({ path: info.outputPath("link-signing.png"), fullPage: true });
+  await visitor.getByRole("button", { name: "Sign", exact: true }).click();
+  await expect(main(visitor).getByText(/An owner will sign next/)).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByRole("heading", { name: "This agreement has already been signed" })).toBeVisible();
+  await ctx.close();
+
+  // The owner sees it signed by the email link, and signs.
+  await page.reload();
+  await expect(panel.getByText("Waiting for an owner to sign")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Text link" })).toHaveCount(0);
+  await panel.getByRole("link", { name: "Open" }).click();
+  await expect(main(page).getByText(/as Lee Link, by email link/)).toBeVisible();
+  await field(page, "Your printed name").fill("Olive Owner");
+  await draw(page);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Sign", exact: true }).click();
+  await expect(main(page).getByRole("link", { name: "Open the signed PDF" })).toBeVisible();
 });
 
 test("an owner attaches a copy a rep signed on paper", async ({ page, browser }, info) => {

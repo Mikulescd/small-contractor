@@ -7,3 +7,10 @@ export const STATUS_LABELS: Record<AgreementStatus, string> = {
   declined: "Declined",
   cancelled: "Cancelled",
 };
+
+/** How the rep signed, as written in the signing record and on the agreement page. */
+export const METHOD_LABELS: Record<"app" | "text" | "email", string> = {
+  app: "in the app",
+  text: "by text message link",
+  email: "by email link",
+};

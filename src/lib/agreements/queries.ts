@@ -41,6 +41,8 @@ export type Agreement = {
   repSignedAt: string | null;
   repIp: string | null;
   repDevice: string | null;
+  /** How the rep signed: in the app, or by a text or email link. Null for older ones. */
+  repMethod: RepMethod | null;
   ownerSignature: string | null;
   ownerSignedName: string | null;
   ownerTitle: string | null;
@@ -51,12 +53,14 @@ export type Agreement = {
   createdAt: string;
 };
 
+export type RepMethod = "app" | "text" | "email";
+
 export const OPEN_STATUSES: readonly AgreementStatus[] = ["waiting_rep", "waiting_owner"];
 
 const TEMPLATE_COLUMNS = "id, name, pages, fields, storage_path, file_sha256, used_at, created_at";
 const AGREEMENT_COLUMNS =
   "id, title, user_id, rep_name, rep_email, tier_id, tier_name, rate_bp, effective_date, source, status, template_id, template_sha256, " +
-  "rep_signature, rep_signed_name, rep_signed_at, rep_ip, rep_device, owner_signature, owner_signed_name, owner_title, " +
+  "rep_signature, rep_signed_name, rep_signed_at, rep_ip, rep_device, rep_method, owner_signature, owner_signed_name, owner_title, " +
   "owner_signed_at, decline_reason, file_path, file_sha256, created_at";
 
 type TemplateRow = {
@@ -105,6 +109,7 @@ type AgreementRow = {
   rep_signed_at: string | null;
   rep_ip: string | null;
   rep_device: string | null;
+  rep_method: string | null;
   owner_signature: string | null;
   owner_signed_name: string | null;
   owner_title: string | null;
@@ -135,6 +140,7 @@ function toAgreement(a: AgreementRow): Agreement {
     repSignedAt: a.rep_signed_at,
     repIp: a.rep_ip,
     repDevice: a.rep_device,
+    repMethod: a.rep_method as RepMethod | null,
     ownerSignature: a.owner_signature,
     ownerSignedName: a.owner_signed_name,
     ownerTitle: a.owner_title,

@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDate, type FieldValues, type Signer } from "@/lib/agreements/fields";
 import { getAgreement, getTemplate, OPEN_STATUSES } from "@/lib/agreements/queries";
-import { STATUS_LABELS } from "@/lib/agreements/status";
+import { METHOD_LABELS, STATUS_LABELS } from "@/lib/agreements/status";
 import { requireMembership } from "@/lib/auth/session";
 import { formatRate } from "@/lib/sales/rates";
 import { todayIn } from "@/lib/schedule/dates";
@@ -70,6 +70,7 @@ export default async function AgreementPage(props: PageProps<"/agreements/[id]">
           {agreement.repSignedAt ? (
             <p>
               Rep signed {when(agreement.repSignedAt)} as {agreement.repSignedName}
+              {agreement.repMethod ? `, ${METHOD_LABELS[agreement.repMethod]}` : ""}
             </p>
           ) : null}
           {agreement.ownerSignedAt ? (

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { declineAgreement, signAgreement } from "@/app/(app)/agreements/actions";
+import { declineByLink, signByLink } from "@/app/sign/actions";
 import { FormField, FormMessage } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,6 +17,8 @@ import { SignaturePad } from "./signature-pad";
 
 type Props = {
   agreementId: string;
+  /** Signing with a link (no sign-in) instead of in the app. */
+  linkToken?: string;
   pdfUrl: string;
   pages: PageSize[];
   fields: TemplateField[];
@@ -30,7 +33,7 @@ type Props = {
 };
 
 /** The agreement with its boxes filled in, and the signing form for whoever's turn it is. */
-export function SignAgreement({ agreementId, pdfUrl, pages, fields, values, signatures, signer, today, defaultName }: Props) {
+export function SignAgreement({ agreementId, linkToken, pdfUrl, pages, fields, values, signatures, signer, today, defaultName }: Props) {
   const [name, setName] = useState(defaultName);
   const [title, setTitle] = useState("");
   const [signature, setSignature] = useState<string | null>(null);
@@ -52,14 +55,15 @@ export function SignAgreement({ agreementId, pdfUrl, pages, fields, values, sign
     if (!signature) return setError("Sign in the box first.");
     if (!consent) return setError("Check the box to agree to sign electronically.");
     startTransition(async () => {
-      const result = await signAgreement(agreementId, {
-        signature,
-        name,
-        title: signer === "owner" ? title : undefined,
-        consent: true,
-      });
+      const input = { signature, name, title: signer === "owner" ? title : undefined, consent: true as const };
+      const result = linkToken ? await signByLink(linkToken, input) : await signAgreement(agreementId, input);
       if (result?.error) setError(result.error);
-      else setDone(signer === "rep" ? "Signed. An owner will sign next, and you'll get a notice when it's done." : "Signed. The finished copy is saved.");
+      else
+        setDone(
+          signer === "rep"
+            ? "Signed. An owner will sign next, and you'll get a notice in ContractorCRM when it's done."
+            : "Signed. The finished copy is saved.",
+        );
     });
   }
 
@@ -67,7 +71,7 @@ export function SignAgreement({ agreementId, pdfUrl, pages, fields, values, sign
     if (!window.confirm("Decline this agreement? An owner will be told.")) return;
     setError(null);
     startTransition(async () => {
-      const result = await declineAgreement(agreementId, reason);
+      const result = linkToken ? await declineByLink(linkToken, reason) : await declineAgreement(agreementId, reason);
       if (result?.error) setError(result.error);
       else setDone("Declined. An owner has been told.");
     });
