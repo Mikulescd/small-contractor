@@ -7,7 +7,8 @@ import { getContractorTemplate, listAgreements } from "@/lib/agreements/queries"
 import { assignableRoles, isAdminRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { inviteTiers, listSalesTiers, repTiers } from "@/lib/sales/queries";
-import { companyToday } from "@/lib/schedule/queries";
+import { todayIn } from "@/lib/schedule/dates";
+import { companyTimeZone, companyToday } from "@/lib/schedule/queries";
 import { hasPermission } from "@/lib/settings/queries";
 import { listInvites, listTeam } from "@/lib/team/queries";
 
@@ -18,7 +19,7 @@ export default async function TeamPage() {
   const { role, companyId } = me.membership;
   const admin = isAdminRole(role);
   const managesSales = await hasPermission(me.membership, "manage_sales");
-  const [members, invites, canResetPasswords, allTiers, tierByUser, tierByInvite, template, agreements, today] = await Promise.all([
+  const [members, invites, canResetPasswords, allTiers, tierByUser, tierByInvite, template, agreements, today, zone] = await Promise.all([
     listTeam(companyId),
     admin ? listInvites(companyId) : [],
     hasPermission(me.membership, "send_password_reset"),
@@ -28,6 +29,7 @@ export default async function TeamPage() {
     managesSales ? getContractorTemplate(companyId) : null,
     managesSales ? listAgreements(companyId) : [],
     companyToday(companyId),
+    companyTimeZone(companyId),
   ]);
   const agreementsByUser: Record<string, RepAgreement[]> = {};
   for (const a of agreements) {
@@ -38,6 +40,9 @@ export default async function TeamPage() {
       effectiveDate: a.effectiveDate,
       tierName: a.tierName,
       source: a.source,
+      // Signed in the app: the day the owner signed (both had then). Attached: the day it was attached.
+      signedDate:
+        a.status !== "signed" ? null : todayIn(zone, new Date(a.source === "upload" ? a.createdAt : (a.ownerSignedAt ?? a.createdAt))),
       createdAt: a.createdAt,
     });
   }

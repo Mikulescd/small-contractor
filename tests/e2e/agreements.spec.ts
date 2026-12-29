@@ -161,7 +161,7 @@ test("a rep and an owner sign an Independent Contractor Agreement, and the tier 
   await expect(main(sam).getByText(/: signed/)).toBeVisible();
   expect((await sam.request.get(href!)).status()).toBe(200);
   await page.goto("/team");
-  await expect(main(page).getByText(/Agreement: Signed, effective/)).toBeVisible();
+  await expect(main(page).getByText(/Agreement: Signed [A-Z][a-z]+ \d{1,2}, \d{4}, effective [A-Z][a-z]+ \d{1,2}, \d{4}/)).toBeVisible();
   await sam.context().close();
 });
 
@@ -252,7 +252,7 @@ test("an owner attaches a copy a rep signed on paper", async ({ page, browser },
   await panel.locator('input[type="file"]').setInputFiles(pdf);
   await expect(panel.getByText("Rita Rep is marked signed. The copy is saved.")).toBeVisible();
   await page.reload();
-  await expect(panel.getByText(/Signed, effective/)).toBeVisible();
+  await expect(panel.getByText(/Agreement: Copy attached [A-Z][a-z]+ \d{1,2}, \d{4}, effective/)).toBeVisible();
   expect(await fits(page)).toBe(true);
   await rita.goto("/more");
   await expect(main(rita).getByText(/: signed/)).toBeVisible();

@@ -60,8 +60,18 @@ export type RepAgreement = {
   effectiveDate: string;
   tierName: string | null;
   source: "app" | "upload";
+  /** The company's date it was signed by both (or attached, for a copy signed elsewhere); null unless signed. */
+  signedDate: string | null;
   createdAt: string;
 };
+
+/** "Signed December 21, 2026, effective January 1, 2027", or "Copy attached …" for a copy signed elsewhere. */
+function signedSummary(a: RepAgreement): string {
+  const signed = a.signedDate
+    ? `${a.source === "upload" ? "Copy attached" : "Signed"} ${formatDate(a.signedDate)}`
+    : "Signed";
+  return `${signed}, effective ${formatDate(a.effectiveDate)}`;
+}
 
 type Props = {
   companyId: string;
@@ -143,7 +153,7 @@ export function AgreementPanel({ companyId, userId, name, phone, email, agreemen
       </>
     );
   } else if (latest?.status === "signed") {
-    summary = `Signed, effective ${formatDate(latest.effectiveDate)}`;
+    summary = signedSummary(latest);
   } else if (latest?.status === "declined") {
     summary = "Declined";
   } else if (!tierId) {
@@ -233,8 +243,7 @@ export function AgreementPanel({ companyId, userId, name, phone, email, agreemen
             {past.map((a) => (
               <li key={a.id}>
                 <Link href={`/agreements/${a.id}`} className="underline underline-offset-4">
-                  {STATUS_LABELS[a.status]}
-                  {a.source === "upload" ? " (attached copy)" : ""}, effective {formatDate(a.effectiveDate)}
+                  {a.status === "signed" ? signedSummary(a) : `${STATUS_LABELS[a.status]}, effective ${formatDate(a.effectiveDate)}`}
                   {a.tierName ? `, ${a.tierName}` : ""}
                 </Link>
               </li>
