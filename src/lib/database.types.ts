@@ -103,14 +103,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "created_at": string,"crew_hide_job_value": boolean,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"logo_path": string | null,"name": string,"phone": string | null,"push_kinds": (string)[],"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
+                    "created_at": string,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"logo_path": string | null,"name": string,"phone": string | null,"push_kinds": (string)[],"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"crew_hide_job_value"?: boolean,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name": string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
+                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name": string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"crew_hide_job_value"?: boolean,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
+                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
                   }
                   Relationships: [
                     

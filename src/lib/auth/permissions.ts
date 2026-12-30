@@ -1,6 +1,6 @@
 import type { UserRole } from "@/lib/auth/types";
 
-/** Permissions an owner can switch per role. Keep in step with the role_permissions check (migration 0026). */
+/** Permissions an owner can switch per role. Keep in step with the role_permissions check (migration 0030). */
 export const SWITCHABLE_PERMISSIONS = [
   "view_all_jobs",
   "schedule_jobs",
@@ -8,6 +8,7 @@ export const SWITCHABLE_PERMISSIONS = [
   "send_password_reset",
   "manage_sales",
   "manage_credentials",
+  "see_job_value",
 ] as const;
 export type SwitchablePermission = (typeof SWITCHABLE_PERMISSIONS)[number];
 
@@ -18,6 +19,7 @@ export const PERMISSION_LABELS: Record<SwitchablePermission, string> = {
   send_password_reset: "Send password resets to teammates",
   manage_sales: "Manage sales settings, and each rep's tier and rate",
   manage_credentials: "Change third-party credentials",
+  see_job_value: "See jobs' estimated value",
 };
 
 /** Roles that have switches. Owners always have every permission. */
@@ -27,11 +29,13 @@ export type SwitchableRole = (typeof SWITCHABLE_ROLES)[number];
 /**
  * Admins always see every job and crew only assigned ones, so "view_all_jobs" is for sales and office.
  * Crew never schedule. Only admins and office can be given sales settings, and only admins credentials.
+ * Only crew have a job-value switch; everyone else always sees values.
  */
 export function hasSwitch(role: SwitchableRole, permission: SwitchablePermission): boolean {
   if (permission === "view_all_jobs") return role === "sales" || role === "office";
   if (permission === "manage_sales") return role === "admin" || role === "office";
   if (permission === "manage_credentials") return role === "admin";
+  if (permission === "see_job_value") return role === "crew";
   return permission !== "schedule_jobs" || role !== "crew";
 }
 
@@ -56,8 +60,11 @@ export function fixedPermissions(role: UserRole): FixedPermission[] {
   const neverManages: FixedPermission[] = (["manage_sales", "manage_credentials"] as const)
     .filter((p) => role !== "owner" && !hasSwitch(role, p))
     .map((p) => ({ label: PERMISSION_LABELS[p], allowed: false }));
+  // Crew have a switch for this; owners get it from the switch list.
+  const seesValues: FixedPermission[] = staff && !owner ? [{ label: PERMISSION_LABELS.see_job_value, allowed: true }] : [];
   return [
     ...seesJobs,
+    ...seesValues,
     { label: staff ? "Move any job they can see to another stage" : "Move their assigned jobs to another stage", allowed: true },
     {
       label: staff

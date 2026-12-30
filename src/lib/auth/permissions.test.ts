@@ -16,6 +16,12 @@ it("only admins and office can be given sales settings, and only admins credenti
   expect(never("admin").join()).not.toMatch(/sales settings|credentials/);
 });
 
+it("only crew have a job-value switch; other roles always see values", () => {
+  expect(SWITCHABLE_ROLES.filter((r) => hasSwitch(r, "see_job_value"))).toEqual(["crew"]);
+  for (const role of ["admin", "sales", "office"] as const) expect(allowed(role)).toMatch(/See jobs' estimated value/);
+  expect(allowed("crew")).not.toMatch(/estimated value/);
+});
+
 describe("fixedPermissions", () => {
   it("owners can do everything", () => {
     expect(fixedPermissions("owner").every((p) => p.allowed)).toBe(true);

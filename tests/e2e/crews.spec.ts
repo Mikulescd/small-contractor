@@ -261,7 +261,7 @@ test("a person without a login can't reuse a teammate's phone or email", async (
   await expect(edit.getByText(/This phone number belongs to Pat Roofer/)).toBeVisible();
 });
 
-test("an owner can hide jobs' estimated value from crew users", async ({ page, browser }) => {
+test("crew see jobs' estimated value only when an owner turns it on in User permissions", async ({ page, browser }) => {
   const { email: ownerEmail } = await signUpWithCompany(page, "Value Co");
   const cam = await addCrewMember(ownerEmail, "Cam Crew");
   await createContact(page, "Val", "Ue", "9 Price St");
@@ -277,31 +277,30 @@ test("an owner can hide jobs' estimated value from crew users", async ({ page, b
   await main(page).getByRole("button", { name: "Add crew" }).click();
   await expect(main(page).getByRole("list", { name: "Crews on this job" }).getByText("Crew V")).toBeVisible();
 
-  // Off at first: the crew sees the value.
+  // Off to start: no value for the crew on the job, the board or the list.
   const crew = await logIn(browser, cam.email);
-  await expect(main(crew.page).getByText("$7,500").first()).toBeVisible();
-  await crew.page.goto(jobUrl);
-  await expect(main(crew.page).getByText("Estimated value")).toBeVisible();
-
-  const hide = main(page).getByRole("switch", { name: "Hide jobs' estimated value from crew users" });
-  await page.goto("/settings");
-  await main(page).getByText("Crew settings", { exact: true }).click();
-  await expect(hide).not.toBeChecked();
-  await hide.click();
-  await expect(hide).toBeChecked();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.screen.width)).toBe(true);
-
-  // On: gone from the job and the jobs board and list, for the crew only.
-  await crew.page.reload();
-  await expect(main(crew.page).getByText("Val Ue")).toBeVisible();
-  await expect(main(crew.page).getByText("Estimated value")).toHaveCount(0);
-  await expect(main(crew.page).getByText("$7,500")).toHaveCount(0);
   for (const view of ["/jobs", "/jobs?view=list"]) {
     await crew.page.goto(view);
     await expect(main(crew.page).getByText("Replacement – 9 Price St")).toBeVisible();
     await expect(main(crew.page).getByText("$7,500")).toHaveCount(0);
   }
-  await page.goto(jobUrl);
-  await expect(main(page).getByText("$7,500")).toBeVisible();
+  await crew.page.goto(jobUrl);
+  await expect(main(crew.page).getByText("Val Ue")).toBeVisible();
+  await expect(main(crew.page).getByText("Estimated value")).toHaveCount(0);
+  await expect(main(crew.page).getByText("$7,500")).toHaveCount(0);
+
+  // The owner turns it on under Crew in User permissions; it's gone from Crew settings.
+  await page.goto("/settings");
+  await main(page).getByText("User permissions", { exact: true }).click();
+  const see = main(page).getByRole("switch", { name: "Crew: See jobs' estimated value" });
+  await expect(see).not.toBeChecked();
+  await see.click();
+  await expect(see).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.screen.width)).toBe(true);
+  await expect(main(page).getByRole("switch", { name: /Hide jobs' estimated value/ })).toHaveCount(0);
+
+  await crew.page.reload();
+  await expect(main(crew.page).getByText("Estimated value")).toBeVisible();
+  await expect(main(crew.page).getByText("$7,500")).toBeVisible();
   await crew.ctx.close();
 });

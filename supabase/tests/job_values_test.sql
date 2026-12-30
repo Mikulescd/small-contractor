@@ -1,8 +1,8 @@
--- Job values and the crew setting that hides them (0029).
+-- Job values (0029) and the crew switch "See jobs' estimated value" in User permissions (0030).
 -- Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role)
 select ('c9200000-0000-4000-a000-00000000000' || n)::uuid, 'hv-' || n || '@test.local', now(), 'authenticated', 'authenticated'
@@ -26,8 +26,10 @@ create function pg_temp.as_user(n text) returns void language sql as $$
 $$;
 grant execute on function pg_temp.as_user(text) to authenticated;
 
-select is((select crew_hide_job_value from companies where id = 'c8200000-0000-4000-a000-00000000000a'), false,
-  'the setting starts off');
+select is((select allowed from role_permissions where company_id = 'c8200000-0000-4000-a000-00000000000a'
+  and role = 'crew' and permission = 'see_job_value'), false, 'a new company starts with the crew switch off');
+select throws_ok($$ insert into role_permissions (company_id, role, permission, allowed) values
+  ('c8200000-0000-4000-a000-00000000000a', 'sales', 'see_job_value', false) $$, '23514', null, 'only crew have the switch');
 select hasnt_column('jobs', 'estimated_value_cents', 'the value isn''t on jobs any more');
 
 set local role authenticated;
@@ -36,29 +38,37 @@ select lives_ok($$ insert into job_values (job_id, company_id, estimated_value_c
   ('ce200000-0000-4000-a000-000000000001', 'c8200000-0000-4000-a000-00000000000a', 1500000) $$, 'the owner sets a job''s value');
 
 select pg_temp.as_user('2');
-select is((select estimated_value_cents from job_values), 1500000, 'with the setting off, crew on the job see the value');
+select is((select count(*) from job_values)::int, 0, 'with the switch off, crew see no value');
+select is(can_see_job_value('c8200000-0000-4000-a000-00000000000a'), false, 'and the app knows to hide it');
+select is((select count(*) from jobs)::int, 1, 'but still see the job');
+select pg_temp.as_user('3');
+select is((select estimated_value_cents from job_values), 1500000, 'other roles see it');
+
+select pg_temp.as_user('1');
+update role_permissions set allowed = true where company_id = 'c8200000-0000-4000-a000-00000000000a'
+  and role = 'crew' and permission = 'see_job_value';
+select pg_temp.as_user('2');
+select is((select estimated_value_cents from job_values), 1500000, 'with the switch on, crew on the job see the value');
 select is(can_see_job_value('c8200000-0000-4000-a000-00000000000a'), true, 'and the app knows to show it');
 update job_values set estimated_value_cents = 1;
 select pg_temp.as_user('1');
 select is((select estimated_value_cents from job_values), 1500000, 'crew can''t change it');
-
-update companies set crew_hide_job_value = true where id = 'c8200000-0000-4000-a000-00000000000a';
-select pg_temp.as_user('2');
-select is((select count(*) from job_values)::int, 0, 'with the setting on, crew see no value');
-select is(can_see_job_value('c8200000-0000-4000-a000-00000000000a'), false, 'and the app knows to hide it');
-select is((select count(*) from jobs)::int, 1, 'but still see the job');
-select pg_temp.as_user('3');
-select is((select estimated_value_cents from job_values), 1500000, 'other roles still see it');
-select pg_temp.as_user('1');
-select is((select estimated_value_cents from job_values), 1500000, 'the owner too');
 select pg_temp.as_user('4');
 select is((select count(*) from job_values)::int, 0, 'another company sees nothing');
 
 select pg_temp.as_user('2');
-update companies set crew_hide_job_value = false where id = 'c8200000-0000-4000-a000-00000000000a';
+update role_permissions set allowed = false where company_id = 'c8200000-0000-4000-a000-00000000000a'
+  and role = 'crew' and permission = 'see_job_value';
 select pg_temp.as_user('1');
-select is((select crew_hide_job_value from companies where id = 'c8200000-0000-4000-a000-00000000000a'), true,
-  'crew can''t turn the setting off');
+select is((select allowed from role_permissions where company_id = 'c8200000-0000-4000-a000-00000000000a'
+  and role = 'crew' and permission = 'see_job_value'), true, 'crew can''t turn their own switch off or on');
+select pg_temp.as_user('3');
+update role_permissions set allowed = false where company_id = 'c8200000-0000-4000-a000-00000000000a'
+  and role = 'crew' and permission = 'see_job_value';
+select pg_temp.as_user('1');
+select is((select allowed from role_permissions where company_id = 'c8200000-0000-4000-a000-00000000000a'
+  and role = 'crew' and permission = 'see_job_value'), true, 'only owners change it');
+select hasnt_column('companies', 'crew_hide_job_value', 'the old Crew settings switch is gone');
 
 select * from finish();
 rollback;
