@@ -28,7 +28,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
   const me = await requireMembership();
   const [
-    { job, assignedUserIds, assignedCrewIds, activity },
+    { job, seesValue, assignedUserIds, assignedCrewIds, activity },
     stages,
     members,
     files,
@@ -166,7 +166,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           <dl className="grid grid-cols-2 gap-4 rounded-xl border p-4">
             <Detail label="Job type">{jobTypeLabel(job.job_type)}</Detail>
             <Detail label="Payment">{job.is_insurance ? "Insurance" : "Retail"}</Detail>
-            <Detail label="Estimated value">{formatCents(job.estimated_value_cents) || "—"}</Detail>
+            {seesValue ? <Detail label="Estimated value">{formatCents(job.estimated_value_cents) || "—"}</Detail> : null}
             <Detail label="Sales rep">{job.owner_user_id ? (names[job.owner_user_id] ?? "—") : "Unassigned"}</Detail>
             <Detail label="Who texts the sales rep and crew leader">{senderLabel(senderValue(job, members), members)}</Detail>
           </dl>

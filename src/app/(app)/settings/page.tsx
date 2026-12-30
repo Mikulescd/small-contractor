@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { AgreementTemplate, LinkDaysSelect } from "@/components/settings/agreement-template";
 import { CompanyLogo } from "@/components/settings/company-logo";
 import { CompanyProfileForm } from "@/components/settings/company-profile-form";
+import { CrewHideValueSwitch } from "@/components/settings/crew-hide-value-switch";
 import { CrewReminders } from "@/components/settings/crew-reminders";
 import { DocusignForm } from "@/components/settings/docusign-form";
 import { PermissionSwitch } from "@/components/settings/permission-switch";
@@ -123,12 +124,21 @@ export default async function SettingsPage() {
             ))}
           </div>
         </SettingsMenu>
-        <SettingsMenu title="Crew settings" description="Crew leaders, text messages, reminders and phone notices">
+        <SettingsMenu title="Crew settings" description="Crew leaders, job values, text messages, reminders and phone notices">
           <section aria-labelledby="crew-leaders-heading" className="grid gap-2">
             <h3 id="crew-leaders-heading" className="font-semibold">
               Crew leaders
             </h3>
             <WorkerLeadersSwitch allowed={crewSettings.workerLeadersAllowed} leading={workerLeaders} />
+          </section>
+          <section aria-labelledby="crew-values-heading" className="grid gap-2 border-t pt-4">
+            <h3 id="crew-values-heading" className="font-semibold">
+              Job values
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              When on, crew users don&apos;t see any job&apos;s estimated value: not on the job, the board or the jobs list.
+            </p>
+            <CrewHideValueSwitch hidden={crewSettings.hideJobValue} />
           </section>
           <section aria-labelledby="text-wording-heading" className="grid grid-cols-1 gap-4 border-t pt-4">
             <div className="grid gap-1">

@@ -62,8 +62,22 @@ export async function listMembers() {
   return data.map((m) => ({ userId: m.user_id, name: m.full_name ?? "Unnamed member", role: m.role, phone: m.phone }));
 }
 
+/**
+ * The estimated value is kept in job_values (migration 0029), which hides it from crew users when
+ * the company turns that on: they get no row, so the value reads as empty.
+ */
+type ValueRow = { estimated_value_cents: number };
+function withValue<T extends { job_values: ValueRow[] | ValueRow | null }>(
+  row: T,
+): Omit<T, "job_values"> & { estimated_value_cents: number | null } {
+  const { job_values, ...job } = row;
+  // One row at most (job_id is its key); the API may hand it back as a list.
+  const value = Array.isArray(job_values) ? job_values[0] : job_values;
+  return { ...job, estimated_value_cents: value?.estimated_value_cents ?? null };
+}
+
 const JOB_CARD_COLUMNS =
-  "id, title, job_type, is_insurance, estimated_value_cents, stage_id, owner_user_id, updated_at, contact_id, contacts(display_name), properties(street, city), job_crews(crews(name))";
+  "id, title, job_type, is_insurance, job_values(estimated_value_cents), stage_id, owner_user_id, updated_at, contact_id, contacts(display_name), properties(street, city), job_crews(crews(name))";
 
 export async function listJobs(filters: JobFilters = {}) {
   const { membership } = await requireMembership();
@@ -104,7 +118,7 @@ export async function listJobs(filters: JobFilters = {}) {
 
   const { data, error } = await request;
   if (error) throw new Error(`Could not load jobs: ${error.message}`);
-  return data;
+  return data.map((row) => withValue(row));
 }
 export type JobCard = Awaited<ReturnType<typeof listJobs>>[number];
 
@@ -114,12 +128,12 @@ export async function listJobsForContact(contactId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("jobs")
-    .select("id, title, stage_id, estimated_value_cents, job_stages(name)")
+    .select("id, title, stage_id, job_values(estimated_value_cents), job_stages(name)")
     .eq("company_id", membership.companyId)
     .eq("contact_id", contactId)
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Could not load jobs: ${error.message}`);
-  return data;
+  return data.map((row) => withValue(row));
 }
 
 /** Full job for the detail page, or 404 (also for other companies' or unassigned crew jobs). */
@@ -128,10 +142,12 @@ export async function getJob(id: string) {
   const { membership } = await requireMembership();
   const supabase = await createClient();
 
-  const [job, assignments, crews, activity] = await Promise.all([
+  const [job, assignments, crews, activity, seesValue] = await Promise.all([
     supabase
       .from("jobs")
-      .select("*, contacts(id, display_name, phone, email), properties(id, street, city, state, zip), job_stages(id, name, system_key)")
+      .select(
+        "*, job_values(estimated_value_cents), contacts(id, display_name, phone, email), properties(id, street, city, state, zip), job_stages(id, name, system_key)",
+      )
       .eq("company_id", membership.companyId)
       .eq("id", id)
       .maybeSingle(),
@@ -144,12 +160,15 @@ export async function getJob(id: string) {
       .eq("job_id", id)
       .order("created_at", { ascending: false })
       .limit(200),
+    supabase.rpc("can_see_job_value", { p_company_id: membership.companyId }),
   ]);
 
   if (job.error) throw new Error(`Could not load job: ${job.error.message}`);
   if (!job.data) notFound();
   return {
-    job: job.data,
+    job: withValue(job.data),
+    /** Crew users don't see job values when the company hides them (Crew settings). */
+    seesValue: seesValue.data !== false,
     assignedUserIds: (assignments.data ?? []).map((a) => a.user_id),
     assignedCrewIds: (crews.data ?? []).map((c) => c.crew_id),
     activity: activity.data ?? [],

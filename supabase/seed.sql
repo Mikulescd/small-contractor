@@ -95,7 +95,7 @@ begin
   insert into public.jobs (
     id, company_id, contact_id, property_id, title, job_type, stage_id, lost_reason, is_insurance,
     insurance_carrier, claim_number, adjuster_name, adjuster_phone, deductible_cents, date_of_loss,
-    estimated_value_cents, owner_user_id, created_by, created_at, updated_at
+    owner_user_id, created_by, created_at, updated_at
   ) values (
     v_job, v_company, pg_temp.k(s->>'contact'), pg_temp.k(s->>'property'), s->>'title', s->>'type',
     (select id from public.job_stages where company_id = v_company and system_key = s->>'stage'),
@@ -103,8 +103,12 @@ begin
     s->'ins'->>'carrier', s->'ins'->>'claim', s->'ins'->>'adjuster', s->'ins'->>'adjuster_phone',
     ((s->'ins'->>'deductible')::int * 100),
     (current_date - (s->'ins'->>'loss_days_ago')::int),
-    ((s->>'value')::int * 100), pg_temp.k(s->>'rep'), pg_temp.k(s->>'rep'), v_created, v_created
+    pg_temp.k(s->>'rep'), pg_temp.k(s->>'rep'), v_created, v_created
   );
+  -- The estimated value lives in job_values (migration 0029).
+  if s->>'value' is not null then
+    insert into public.job_values (job_id, company_id, estimated_value_cents) values (v_job, v_company, (s->>'value')::int * 100);
+  end if;
 
   for i in 2 .. coalesce(array_length(v_path, 1), 1) loop
     v_prev := (select id from public.job_stages where company_id = v_company and system_key = v_path[i - 1]);

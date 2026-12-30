@@ -63,6 +63,12 @@ export async function setWorkerLeadersAllowed(allowed: boolean): Promise<Result>
   return updateCompany({ worker_leaders_allowed: allowed });
 }
 
+/** Keeps crew users from seeing jobs' estimated value (migration 0029). */
+export async function setCrewHideJobValue(hide: boolean): Promise<Result> {
+  if (typeof hide !== "boolean") return FAILED;
+  return updateCompany({ crew_hide_job_value: hide });
+}
+
 /** Saving the starting wording clears the company's own, so later improvements to it still apply. */
 export async function saveTextWording(audience: TextAudience, text: string): Promise<Result> {
   if (audience !== "leaders" && audience !== "crew") return FAILED;
@@ -87,6 +93,7 @@ type CompanyValues = {
   push_kinds?: string[];
   time_zone?: string;
   worker_leaders_allowed?: boolean;
+  crew_hide_job_value?: boolean;
   leader_text?: string | null;
   crew_text?: string | null;
 };

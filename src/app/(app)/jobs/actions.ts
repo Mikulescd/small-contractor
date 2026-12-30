@@ -52,7 +52,6 @@ async function jobColumns(input: JobInput, companyId: string) {
     title: input.title || defaultJobTitle(input.jobType, property?.street, contact.display_name),
     job_type: input.jobType,
     is_insurance: insurance,
-    estimated_value_cents: parseMoneyToCents(input.estimatedValue) ?? null,
     owner_user_id: nullIfEmpty(input.ownerUserId),
     ...sender,
     // Insurance details only make sense on insurance jobs.
@@ -64,6 +63,18 @@ async function jobColumns(input: JobInput, companyId: string) {
     deductible_cents: insurance ? (parseMoneyToCents(input.deductible) ?? null) : null,
     date_of_loss: insurance ? nullIfEmpty(input.dateOfLoss) : null,
   };
+}
+
+/** Saves the job's estimated value, kept in job_values (migration 0029); an empty one is removed. */
+async function saveJobValue(supabase: Awaited<ReturnType<typeof createClient>>, companyId: string, jobId: string, input: JobInput) {
+  const cents = parseMoneyToCents(input.estimatedValue) ?? null;
+  const { error } =
+    cents === null
+      ? await supabase.from("job_values").delete().eq("company_id", companyId).eq("job_id", jobId)
+      : await supabase
+          .from("job_values")
+          .upsert({ job_id: jobId, company_id: companyId, estimated_value_cents: cents }, { onConflict: "job_id" });
+  return error;
 }
 
 export async function createJob(input: JobInput): Promise<ActionResult> {
@@ -90,6 +101,10 @@ export async function createJob(input: JobInput): Promise<ActionResult> {
   const id = crypto.randomUUID();
   const { error } = await supabase.from("jobs").insert({ id, company_id: companyId, stage_id: lead.id, ...columns });
   if (error) return FAILED;
+  if (await saveJobValue(supabase, companyId, id, parsed.data)) {
+    revalidateApp();
+    return { error: "The job was saved, but its estimated value wasn't. Edit the job to add it again." };
+  }
 
   revalidateApp();
   redirect(`/jobs/${id}`);
@@ -116,6 +131,7 @@ export async function updateJob(jobId: string, input: JobInput): Promise<ActionR
     return { error: "You'd lose access to this job. Assign yourself to it first, then change the sales rep." };
   }
   if (error || !data?.length) return FAILED;
+  if (await saveJobValue(supabase, companyId, jobId, parsed.data)) return { error: "Couldn't save the estimated value. Please try again." };
 
   revalidateApp();
   redirect(`/jobs/${jobId}`);

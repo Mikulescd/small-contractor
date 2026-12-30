@@ -260,3 +260,48 @@ test("a person without a login can't reuse a teammate's phone or email", async (
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await expect(edit.getByText(/This phone number belongs to Pat Roofer/)).toBeVisible();
 });
+
+test("an owner can hide jobs' estimated value from crew users", async ({ page, browser }) => {
+  const { email: ownerEmail } = await signUpWithCompany(page, "Value Co");
+  const cam = await addCrewMember(ownerEmail, "Cam Crew");
+  await createContact(page, "Val", "Ue", "9 Price St");
+  await createJobFromContact(page, "7500");
+  const jobUrl = page.url();
+  await expect(main(page).getByText("$7,500")).toBeVisible();
+  await page.goto("/crews");
+  await addCrew(page, "Crew V");
+  await expect(crewCard(page, "Crew V")).toBeVisible();
+  await addToCrew(page, "Crew V", "Cam Crew");
+  await page.goto(jobUrl);
+  await main(page).getByRole("combobox", { name: "Assign a crew" }).selectOption({ label: "Crew V" });
+  await main(page).getByRole("button", { name: "Add crew" }).click();
+  await expect(main(page).getByRole("list", { name: "Crews on this job" }).getByText("Crew V")).toBeVisible();
+
+  // Off at first: the crew sees the value.
+  const crew = await logIn(browser, cam.email);
+  await expect(main(crew.page).getByText("$7,500").first()).toBeVisible();
+  await crew.page.goto(jobUrl);
+  await expect(main(crew.page).getByText("Estimated value")).toBeVisible();
+
+  const hide = main(page).getByRole("switch", { name: "Hide jobs' estimated value from crew users" });
+  await page.goto("/settings");
+  await main(page).getByText("Crew settings", { exact: true }).click();
+  await expect(hide).not.toBeChecked();
+  await hide.click();
+  await expect(hide).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.screen.width)).toBe(true);
+
+  // On: gone from the job and the jobs board and list, for the crew only.
+  await crew.page.reload();
+  await expect(main(crew.page).getByText("Val Ue")).toBeVisible();
+  await expect(main(crew.page).getByText("Estimated value")).toHaveCount(0);
+  await expect(main(crew.page).getByText("$7,500")).toHaveCount(0);
+  for (const view of ["/jobs", "/jobs?view=list"]) {
+    await crew.page.goto(view);
+    await expect(main(crew.page).getByText("Replacement – 9 Price St")).toBeVisible();
+    await expect(main(crew.page).getByText("$7,500")).toHaveCount(0);
+  }
+  await page.goto(jobUrl);
+  await expect(main(page).getByText("$7,500")).toBeVisible();
+  await crew.ctx.close();
+});

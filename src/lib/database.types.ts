@@ -103,14 +103,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "created_at": string,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"logo_path": string | null,"name": string,"phone": string | null,"push_kinds": (string)[],"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
+                    "created_at": string,"crew_hide_job_value": boolean,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"logo_path": string | null,"name": string,"phone": string | null,"push_kinds": (string)[],"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name": string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
+                    "created_at"?: string,"crew_hide_job_value"?: boolean,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name": string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
+                    "created_at"?: string,"crew_hide_job_value"?: boolean,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
                   }
                   Relationships: [
                     
@@ -537,6 +537,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"job_values": {
+                  Row: {
+                    "company_id": string,"created_at": string,"estimated_value_cents": number,"job_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"estimated_value_cents": number,"job_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"estimated_value_cents"?: number,"job_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "job_values_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "job_values_job_id_company_id_fkey"
+      columns: ["job_id","company_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
                 },"job_visits": {
                   Row: {
                     "arrival_time": string | null,"company_id": string,"created_at": string,"crew_id": string | null,"end_date": string,"id": string,"job_id": string,"notes": string | null,"start_date": string,"updated_at": string
@@ -571,14 +597,14 @@ isOneToOne: false
                   ]
                 },"jobs": {
                   Row: {
-                    "adjuster_name": string | null,"adjuster_phone": string | null,"claim_number": string | null,"company_id": string,"contact_id": string,"created_at": string,"created_by": string | null,"date_of_loss": string | null,"deductible_cents": number | null,"estimated_value_cents": number | null,"id": string,"insurance_carrier": string | null,"is_insurance": boolean,"job_type": string,"lost_reason": string | null,"owner_user_id": string | null,"policy_number": string | null,"property_id": string | null,"stage_id": string,"text_sender_role": Database["public"]['Enums']["user_role"] | null,"text_sender_user_id": string | null,"title": string,"updated_at": string
+                    "adjuster_name": string | null,"adjuster_phone": string | null,"claim_number": string | null,"company_id": string,"contact_id": string,"created_at": string,"created_by": string | null,"date_of_loss": string | null,"deductible_cents": number | null,"id": string,"insurance_carrier": string | null,"is_insurance": boolean,"job_type": string,"lost_reason": string | null,"owner_user_id": string | null,"policy_number": string | null,"property_id": string | null,"stage_id": string,"text_sender_role": Database["public"]['Enums']["user_role"] | null,"text_sender_user_id": string | null,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "adjuster_name"?: string | null,"adjuster_phone"?: string | null,"claim_number"?: string | null,"company_id": string,"contact_id": string,"created_at"?: string,"created_by"?: string | null,"date_of_loss"?: string | null,"deductible_cents"?: number | null,"estimated_value_cents"?: number | null,"id"?: string,"insurance_carrier"?: string | null,"is_insurance"?: boolean,"job_type"?: string,"lost_reason"?: string | null,"owner_user_id"?: string | null,"policy_number"?: string | null,"property_id"?: string | null,"stage_id": string,"text_sender_role"?: Database["public"]['Enums']["user_role"] | null,"text_sender_user_id"?: string | null,"title": string,"updated_at"?: string
+                    "adjuster_name"?: string | null,"adjuster_phone"?: string | null,"claim_number"?: string | null,"company_id": string,"contact_id": string,"created_at"?: string,"created_by"?: string | null,"date_of_loss"?: string | null,"deductible_cents"?: number | null,"id"?: string,"insurance_carrier"?: string | null,"is_insurance"?: boolean,"job_type"?: string,"lost_reason"?: string | null,"owner_user_id"?: string | null,"policy_number"?: string | null,"property_id"?: string | null,"stage_id": string,"text_sender_role"?: Database["public"]['Enums']["user_role"] | null,"text_sender_user_id"?: string | null,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "adjuster_name"?: string | null,"adjuster_phone"?: string | null,"claim_number"?: string | null,"company_id"?: string,"contact_id"?: string,"created_at"?: string,"created_by"?: string | null,"date_of_loss"?: string | null,"deductible_cents"?: number | null,"estimated_value_cents"?: number | null,"id"?: string,"insurance_carrier"?: string | null,"is_insurance"?: boolean,"job_type"?: string,"lost_reason"?: string | null,"owner_user_id"?: string | null,"policy_number"?: string | null,"property_id"?: string | null,"stage_id"?: string,"text_sender_role"?: Database["public"]['Enums']["user_role"] | null,"text_sender_user_id"?: string | null,"title"?: string,"updated_at"?: string
+                    "adjuster_name"?: string | null,"adjuster_phone"?: string | null,"claim_number"?: string | null,"company_id"?: string,"contact_id"?: string,"created_at"?: string,"created_by"?: string | null,"date_of_loss"?: string | null,"deductible_cents"?: number | null,"id"?: string,"insurance_carrier"?: string | null,"is_insurance"?: boolean,"job_type"?: string,"lost_reason"?: string | null,"owner_user_id"?: string | null,"policy_number"?: string | null,"property_id"?: string | null,"stage_id"?: string,"text_sender_role"?: Database["public"]['Enums']["user_role"] | null,"text_sender_user_id"?: string | null,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -969,6 +995,9 @@ isOneToOne: false
 { Args: { "p_company_id": string }; Returns: boolean
                            },
 "can_see_all_jobs":
+{ Args: { "p_company_id": string }; Returns: boolean
+                           },
+"can_see_job_value":
 { Args: { "p_company_id": string }; Returns: boolean
                            },
 "cancel_agreement":
