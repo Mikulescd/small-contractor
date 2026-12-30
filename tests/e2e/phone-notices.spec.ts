@@ -7,11 +7,12 @@ const main = (page: Page) => page.getByRole("main");
 test("phone notices: the company picks which kinds, each person turns them on per device", async ({ page, context }) => {
   await signUpWithCompany(page, "Push Co");
 
-  // Crew settings: every kind starts on; switching one off sticks.
+  // Crew settings: the work kinds, every one starting on; switching one off sticks.
   await page.goto("/settings");
   await main(page).getByText("Crew settings", { exact: true }).click();
   const kinds = main(page).getByRole("list", { name: "Kinds of phone notices" });
-  await expect(kinds.getByRole("switch")).toHaveCount(11);
+  await expect(kinds.getByRole("switch")).toHaveCount(6);
+  await expect(kinds.getByRole("switch", { name: /Agreement|tier/ })).toHaveCount(0);
   for (const s of await kinds.getByRole("switch").all()) await expect(s).toHaveAttribute("aria-checked", "true");
   const reminder = kinds.getByRole("switch", { name: "Phone notices: Reminder" });
   await reminder.click();
@@ -23,6 +24,28 @@ test("phone notices: the company picks which kinds, each person turns them on pe
   await kinds.screenshot({ path: test.info().outputPath("kinds.png") });
   await reminder.click();
   await expect(reminder).toHaveAttribute("aria-checked", "true");
+
+  // Sales settings: the five sales and agreement kinds.
+  await main(page).getByText("Sales settings", { exact: true }).click();
+  const sales = main(page).getByRole("list", { name: "Kinds of sales phone notices" });
+  await expect(sales.getByRole("switch")).toHaveCount(5);
+  for (const name of [
+    "Choose a sales rep's tier",
+    "Agreement to sign",
+    "Agreement for an owner to sign",
+    "Agreement signed",
+    "Agreement declined",
+  ]) {
+    await expect(sales.getByRole("switch", { name: `Phone notices: ${name}` })).toBeVisible();
+  }
+  const declined = sales.getByRole("switch", { name: "Phone notices: Agreement declined" });
+  await expect(declined).toHaveAttribute("aria-checked", "true");
+  await declined.click();
+  await expect(declined).toHaveAttribute("aria-checked", "false");
+  await page.reload();
+  await main(page).getByText("Sales settings", { exact: true }).click();
+  await expect(declined).toHaveAttribute("aria-checked", "false");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.screen.width)).toBe(true);
 
   // The Notices page offers phone notices for this device. (Headless browsers always report
   // notices as blocked, so act like a browser that hasn't asked yet.)

@@ -78,6 +78,14 @@ export async function getCompanyProfile(companyId: string) {
 }
 
 /** Reminder times (earliest first), the time zone they're in, and who can lead a crew. */
+/** Which kinds of notices also go to phones, for the company. */
+export async function getPushKinds(companyId: string): Promise<NoticeKind[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("companies").select("push_kinds").eq("id", companyId).single();
+  if (error) throw new Error(`Could not load phone notice settings: ${error.message}`);
+  return data.push_kinds.filter(isNoticeKind);
+}
+
 export async function getCrewSettings(
   companyId: string,
 ): Promise<{ reminders: CrewReminder[]; timeZone: string | null; workerLeadersAllowed: boolean; pushKinds: NoticeKind[] }> {

@@ -27,6 +27,19 @@ export const NOTICE_LABELS: Record<NoticeKind, string> = {
   agreement_declined: "Agreement declined",
 };
 
+/** Notices about sales tiers and agreements: their phone switches are in Sales settings. */
+export const SALES_NOTICE_KINDS = [
+  "choose_tier",
+  "sign_agreement",
+  "countersign",
+  "agreement_signed",
+  "agreement_declined",
+] as const satisfies readonly NoticeKind[];
+/** The rest (work dates, reminders, texts): their phone switches are in Crew settings. */
+export const CREW_NOTICE_KINDS: readonly NoticeKind[] = NOTICE_KINDS.filter(
+  (k) => !(SALES_NOTICE_KINDS as readonly NoticeKind[]).includes(k),
+);
+
 export function isNoticeKind(value: string): value is NoticeKind {
   return (NOTICE_KINDS as readonly string[]).includes(value);
 }

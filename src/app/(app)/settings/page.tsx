@@ -32,12 +32,14 @@ import { companyToday, getTextWording } from "@/lib/schedule/queries";
 import {
   getCompanyProfile,
   getCrewSettings,
+  getPushKinds,
   getDocusignConfig,
   getTrainingUrl,
   hasPermission,
   rolesWithPermission,
 } from "@/lib/settings/queries";
 import { listTeam } from "@/lib/team/queries";
+import { CREW_NOTICE_KINDS, SALES_NOTICE_KINDS } from "@/lib/notices/kinds";
 
 export const metadata = { title: "Settings · ContractorCRM" };
 
@@ -54,7 +56,7 @@ export default async function SettingsPage() {
       <>
         <PageHeader title="Settings" back={{ href: "/more", label: "More" }} />
         <div className="grid gap-4 p-4 md:max-w-4xl md:p-8">
-          <SalesMenu companyId={membership.companyId} />
+          <SalesMenu companyId={membership.companyId} canEditNotices={false} />
         </div>
       </>
     );
@@ -163,10 +165,10 @@ export default async function SettingsPage() {
                 Notices tab. Lock screens show the date and time, never the customer or address.
               </p>
             </div>
-            <PhoneNoticeKinds kinds={crewSettings.pushKinds} canEdit={isAdminRole(membership.role)} />
+            <PhoneNoticeKinds kinds={crewSettings.pushKinds} shown={CREW_NOTICE_KINDS} canEdit={isAdminRole(membership.role)} />
           </section>
         </SettingsMenu>
-        {managesSales ? <SalesMenu companyId={membership.companyId} /> : null}
+        {managesSales ? <SalesMenu companyId={membership.companyId} canEditNotices /> : null}
         {managesCredentials ? (
           <SettingsMenu title="Third-party credentials" description="Keys for services like DocuSign">
             <p className="text-sm text-muted-foreground">
@@ -188,8 +190,9 @@ export default async function SettingsPage() {
 }
 
 /** Only for people who manage sales settings (RLS gives others nothing). */
-async function SalesMenu({ companyId }: { companyId: string }) {
-  const [tiers, tierByUser, team, seeTier, template, linkDays, today] = await Promise.all([
+/** `canEditNotices`: owners and admins change which notices go to phones (the setting is the company's). */
+async function SalesMenu({ companyId, canEditNotices }: { companyId: string; canEditNotices: boolean }) {
+  const [tiers, tierByUser, team, seeTier, template, linkDays, today, pushKinds] = await Promise.all([
     listSalesTiers(companyId),
     repTiers(companyId),
     listTeam(companyId),
@@ -197,6 +200,7 @@ async function SalesMenu({ companyId }: { companyId: string }) {
     getContractorTemplate(companyId),
     getLinkDays(companyId),
     companyToday(companyId),
+    getPushKinds(companyId),
   ]);
   const reps: Record<string, string[]> = {};
   for (const m of team) {
@@ -250,10 +254,27 @@ async function SalesMenu({ companyId }: { companyId: string }) {
             Signing links
           </h3>
           <p className="text-sm text-muted-foreground">
-            How long a link to sign, sent by text or email, keeps working. Used once customer agreements are added.
+            How long a link to sign, sent by text or email, keeps working.
           </p>
         </div>
         <LinkDaysSelect days={linkDays} />
+      </section>
+      <section aria-labelledby="sales-phone-notices-heading" className="grid gap-2 border-t pt-4">
+        <div className="grid gap-1">
+          <h3 id="sales-phone-notices-heading" className="font-semibold">
+            Phone notices
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Which sales and agreement notices also go to the phones of people who turned on phone notices. All of them
+            still show in the Notices tab.{canEditNotices ? "" : " Owners and admins change these."}
+          </p>
+        </div>
+        <PhoneNoticeKinds
+          kinds={pushKinds}
+          shown={SALES_NOTICE_KINDS}
+          canEdit={canEditNotices}
+          label="Kinds of sales phone notices"
+        />
       </section>
     </SettingsMenu>
   );
