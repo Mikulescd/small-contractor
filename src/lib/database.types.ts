@@ -115,6 +115,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"company_holidays": {
+                  Row: {
+                    "company_id": string,"created_at": string,"day": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"day": string,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"day"?: string,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_holidays_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"company_settings": {
                   Row: {
                     "company_id": string,"training_url": string | null,"updated_at": string
@@ -329,6 +349,116 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "crew_worker_members"
       referencedColumns: ["crew_id","worker_id"]
+    }
+                  ]
+                },"customer_document_links": {
+                  Row: {
+                    "company_id": string,"created_at": string,"created_by": string | null,"document_id": string,"expires_at": string,"id": string,"method": string | null,"pdf_url": string,"purpose": string,"revoked_at": string | null,"signer": string | null,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"created_by"?: string | null,"document_id": string,"expires_at": string,"id"?: string,"method"?: string | null,"pdf_url": string,"purpose": string,"revoked_at"?: string | null,"signer"?: string | null,"token_hash": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"created_by"?: string | null,"document_id"?: string,"expires_at"?: string,"id"?: string,"method"?: string | null,"pdf_url"?: string,"purpose"?: string,"revoked_at"?: string | null,"signer"?: string | null,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_document_links_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_document_links_document_id_company_id_fkey"
+      columns: ["document_id","company_id"]
+isOneToOne: false
+      referencedRelation: "customer_documents"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"customer_document_parts": {
+                  Row: {
+                    "company_id": string,"document_id": string,"name": string,"position": number,"template_id": string,"template_sha256": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"document_id": string,"name": string,"position": number,"template_id": string,"template_sha256": string
+                  }
+                  Update: {
+                    "company_id"?: string,"document_id"?: string,"name"?: string,"position"?: number,"template_id"?: string,"template_sha256"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_document_parts_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_document_parts_document_id_company_id_fkey"
+      columns: ["document_id","company_id"]
+isOneToOne: false
+      referencedRelation: "customer_documents"
+      referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "customer_document_parts_template_id_company_id_fkey"
+      columns: ["template_id","company_id"]
+isOneToOne: false
+      referencedRelation: "contract_templates"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"customer_document_signatures": {
+                  Row: {
+                    "company_id": string,"device": string | null,"document_id": string,"id": string,"initials": string | null,"ip": string | null,"method": string,"name": string,"signature": string,"signed_at": string,"signer": string,"title": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"device"?: string | null,"document_id": string,"id"?: string,"initials"?: string | null,"ip"?: string | null,"method": string,"name": string,"signature": string,"signed_at"?: string,"signer": string,"title"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "company_id"?: string,"device"?: string | null,"document_id"?: string,"id"?: string,"initials"?: string | null,"ip"?: string | null,"method"?: string,"name"?: string,"signature"?: string,"signed_at"?: string,"signer"?: string,"title"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_document_signatures_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_document_signatures_document_id_company_id_fkey"
+      columns: ["document_id","company_id"]
+isOneToOne: false
+      referencedRelation: "customer_documents"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
+                },"customer_documents": {
+                  Row: {
+                    "cancel_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"company_id": string,"contract_date": string | null,"created_at": string,"created_by": string | null,"details": NonNullable<Json>,"fields": NonNullable<Json>,"file_path": string | null,"file_sha256": string | null,"filled_path": string,"filled_sha256": string,"has_owner2": boolean,"id": string,"job_id": string,"pages": NonNullable<Json>,"rep_user_id": string,"signed_at": string | null,"status": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"company_id": string,"contract_date"?: string | null,"created_at"?: string,"created_by"?: string | null,"details": NonNullable<Json>,"fields": NonNullable<Json>,"file_path"?: string | null,"file_sha256"?: string | null,"filled_path": string,"filled_sha256": string,"has_owner2": boolean,"id": string,"job_id": string,"pages": NonNullable<Json>,"rep_user_id": string,"signed_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "cancel_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"company_id"?: string,"contract_date"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: NonNullable<Json>,"fields"?: NonNullable<Json>,"file_path"?: string | null,"file_sha256"?: string | null,"filled_path"?: string,"filled_sha256"?: string,"has_owner2"?: boolean,"id"?: string,"job_id"?: string,"pages"?: NonNullable<Json>,"rep_user_id"?: string,"signed_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_documents_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_documents_job_id_company_id_fkey"
+      columns: ["job_id","company_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id","company_id"]
     }
                   ]
                 },"integration_credentials": {
@@ -913,14 +1043,14 @@ isOneToOne: false
                   ]
                 },"sales_settings": {
                   Row: {
-                    "agreements_started_at": string | null,"company_id": string,"link_days": number,"reps_see_tier": boolean,"updated_at": string
+                    "agreements_started_at": string | null,"cancel_days": number,"cancel_skip_saturday": boolean,"company_id": string,"holiday_years": (number)[],"link_days": number,"reps_see_tier": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "agreements_started_at"?: string | null,"company_id": string,"link_days"?: number,"reps_see_tier"?: boolean,"updated_at"?: string
+                    "agreements_started_at"?: string | null,"cancel_days"?: number,"cancel_skip_saturday"?: boolean,"company_id": string,"holiday_years"?: (number)[],"link_days"?: number,"reps_see_tier"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "agreements_started_at"?: string | null,"company_id"?: string,"link_days"?: number,"reps_see_tier"?: boolean,"updated_at"?: string
+                    "agreements_started_at"?: string | null,"cancel_days"?: number,"cancel_skip_saturday"?: boolean,"company_id"?: string,"holiday_years"?: (number)[],"link_days"?: number,"reps_see_tier"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1115,11 +1245,28 @@ isOneToOne: false
 "can_see_all_jobs":
 { Args: { "p_company_id": string }; Returns: boolean
                            },
+"can_see_customer_document":
+{ Args: { "p_document_id": string }; Returns: boolean
+                           },
 "can_see_job_value":
 { Args: { "p_company_id": string }; Returns: boolean
                            },
 "cancel_agreement":
 { Args: { "p_agreement_id": string }; Returns: undefined
+                           },
+"cancel_customer_document":
+{ Args: { "p_document_id": string }; Returns: undefined
+                           },
+"contract_cancel_by":
+{ Args: { "p_company_id": string,"p_from": string }; Returns: string
+                           },
+"contract_company_signers":
+{ Args: { "p_company_id": string }; Returns: (string)[]
+                           },
+"contract_document_object":
+{ Args: { "p_name": string }; Returns: {
+              "company_id": string,"document_id": string
+            }[]
                            },
 "contract_object_company":
 { Args: { "p_name": string }; Returns: string
@@ -1130,11 +1277,50 @@ isOneToOne: false
 "create_company":
 { Args: { "p_full_name"?: string,"p_name": string }; Returns: string
                            },
+"create_customer_copy_link":
+{ Args: { "p_document_id": string,"p_pdf_url": string,"p_token_hash": string }; Returns: string
+                           },
+"create_customer_document":
+{ Args: { "p_details": Json,"p_fields": Json,"p_filled_path": string,"p_filled_sha256": string,"p_has_owner2": boolean,"p_id": string,"p_job_id": string,"p_pages": Json,"p_template_ids": (string)[],"p_title": string }; Returns: undefined
+                           },
+"create_customer_sign_link":
+{ Args: { "p_document_id": string,"p_method": string,"p_pdf_url": string,"p_signer": string,"p_token_hash": string }; Returns: string
+                           },
 "crew_bookings":
 { Args: { "p_crew_id": string,"p_end": string,"p_except_visit_id"?: string,"p_job_id"?: string,"p_start": string }; Returns: {
               "end_date": string,"job_title": string,"start_date": string
             }[]
                            },
+"customer_document_next_signer":
+{ Args: { "p_document_id": string }; Returns: string
+                           },
+"customer_document_notify":
+{ Args: { "p_body": string,"p_document_id": string,"p_kind": string,"p_user_ids": (string)[] }; Returns: undefined
+                           },
+"customer_document_record":
+{ Args: { "p_d": Omit<Database["public"]['Tables']["customer_documents"]['Row'], Database["public"]['Tables']["customer_documents"]['ComputedFields']>,"p_device": string,"p_initials": string,"p_ip": string,"p_method": string,"p_name": string,"p_signature": string,"p_signer": string,"p_title": string,"p_user_id": string }; Returns: undefined
+                           },
+"customer_link_lookup":
+{ Args: { "p_token": string }; Returns: {
+              "company_id": string,
+"created_at": string,
+"created_by": string | null,
+"document_id": string,
+"expires_at": string,
+"id": string,
+"method": string | null,
+"pdf_url": string,
+"purpose": string,
+"revoked_at": string | null,
+"signer": string | null,
+"token_hash": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "customer_document_links"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "decline_agreement":
 { Args: { "p_agreement_id": string,"p_reason"?: string }; Returns: undefined
                            },
@@ -1143,6 +1329,15 @@ isOneToOne: false
                            },
 "describe_work":
 { Args: { "p_arrival": string,"p_crew_id": string,"p_end": string,"p_start": string }; Returns: string
+                           },
+"ensure_company_holidays":
+{ Args: { "p_company_id": string,"p_year": number }; Returns: undefined
+                           },
+"fill_company_holidays":
+{ Args: { "p_company_id": string }; Returns: undefined
+                           },
+"finish_customer_document":
+{ Args: { "p_device"?: string,"p_document_id": string,"p_file_path": string,"p_file_sha256": string,"p_initials": string,"p_ip"?: string,"p_name": string,"p_signature": string,"p_title": string }; Returns: undefined
                            },
 "get_invitation":
 { Args: { "p_token": string }; Returns: {
@@ -1203,6 +1398,16 @@ isOneToOne: false
               "company_name": string,"effective_date": string,"expires_at": string,"fields": Json,"method": string,"pages": Json,"rate_bp": number,"rep_name": string,"state": string,"template_url": string,"tier_name": string,"time_zone": string,"title": string
             }[]
                            },
+"open_customer_copy_link":
+{ Args: { "p_token": string }; Returns: {
+              "company_name": string,"company_phone": string,"expires_at": string,"pdf_url": string,"state": string,"title": string
+            }[]
+                           },
+"open_customer_sign_link":
+{ Args: { "p_token": string }; Returns: {
+              "company_name": string,"company_phone": string,"expires_at": string,"fields": Json,"has_owner2": boolean,"pages": Json,"pdf_url": string,"signer": string,"signer_name": string,"state": string,"time_zone": string,"title": string
+            }[]
+                           },
 "phone_key":
 { Args: { "p_phone": string }; Returns: string
                            },
@@ -1258,8 +1463,22 @@ isOneToOne: false
 "sign_agreement_by_link":
 { Args: { "p_device"?: string,"p_ip"?: string,"p_name": string,"p_signature": string,"p_token": string }; Returns: undefined
                            },
+"sign_customer_document_as_rep":
+{ Args: { "p_device"?: string,"p_document_id": string,"p_initials": string,"p_ip"?: string,"p_name": string,"p_signature": string }; Returns: undefined
+                           },
+"sign_customer_document_by_link":
+{ Args: { "p_device"?: string,"p_initials": string,"p_ip"?: string,"p_name": string,"p_signature": string,"p_token": string }; Returns: undefined
+                           },
+"sign_customer_document_in_person":
+{ Args: { "p_device"?: string,"p_document_id": string,"p_initials": string,"p_ip"?: string,"p_name": string,"p_signature": string,"p_signer": string }; Returns: undefined
+                           },
 "start_rep_agreement":
 { Args: { "p_company_id": string,"p_effective_date": string,"p_tier_id": string,"p_user_id": string }; Returns: string
+                           },
+"us_federal_holidays":
+{ Args: { "p_year": number }; Returns: {
+              "day": string,"name": string
+            }[]
                            },
 "visit_leaders":
 { Args: { "p_crew_id": string,"p_job_id": string }; Returns: {

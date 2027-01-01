@@ -1,6 +1,6 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 
-import { drawable, drawFitted, pngBytes, rectOf, wrap } from "@/lib/agreements/stamp";
+import { addRecordPage, drawable, drawFitted, pngBytes, rectOf, wrap } from "@/lib/agreements/stamp";
 
 import { contractFieldText, fieldKind, fieldSigner, type ContractField, type ContractSigner, type ContractValues } from "./fields";
 
@@ -15,6 +15,8 @@ export type ContractStampInput = {
   initials: Partial<Record<ContractSigner, string>>;
   /** For a preview: names (and initials) written in slanted type where there's no image. */
   sampleText?: { signatures: Partial<Record<ContractSigner, string>>; initials: Partial<Record<ContractSigner, string>> };
+  /** A last page saying who signed, when and how. */
+  record?: { heading: string; lines: string[] };
 };
 
 /** Several lines inside the box, as large as fits (down to a small size), cut off at the bottom. */
@@ -88,5 +90,6 @@ export async function stampContract(input: ContractStampInput): Promise<Uint8Arr
     else if (kind === "multiline") drawWrapped(page, font, text, r);
     else if (text) drawFitted(page, font, text, r);
   }
+  if (input.record) addRecordPage(doc, font, input.record);
   return doc.save();
 }

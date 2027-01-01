@@ -10,6 +10,8 @@ export const NOTICE_KINDS = [
   "countersign",
   "agreement_signed",
   "agreement_declined",
+  "contract_sign",
+  "contract_signed",
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -25,15 +27,19 @@ export const NOTICE_LABELS: Record<NoticeKind, string> = {
   countersign: "Agreement for an owner to sign",
   agreement_signed: "Agreement signed",
   agreement_declined: "Agreement declined",
+  contract_sign: "Customer contract to sign",
+  contract_signed: "Customer contract signed",
 };
 
-/** Notices about sales tiers and agreements: their phone switches are in Sales settings. */
+/** Notices about sales tiers, agreements and customer contracts: their phone switches are in Sales settings. */
 export const SALES_NOTICE_KINDS = [
   "choose_tier",
   "sign_agreement",
   "countersign",
   "agreement_signed",
   "agreement_declined",
+  "contract_sign",
+  "contract_signed",
 ] as const satisfies readonly NoticeKind[];
 /** The rest (work dates, reminders, texts): their phone switches are in Crew settings. */
 export const CREW_NOTICE_KINDS: readonly NoticeKind[] = NOTICE_KINDS.filter(

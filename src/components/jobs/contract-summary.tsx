@@ -2,6 +2,7 @@ import { CheckCircle2Icon, PencilIcon } from "lucide-react";
 import Link from "next/link";
 
 import { ButtonLink } from "@/components/button-link";
+import { CreateDocumentButton } from "@/components/contracts/document-buttons";
 import { LocalTime } from "@/components/local-time";
 import type { JobContract } from "@/lib/contracts/queries";
 import { DEDUCTIBLE_TIMING_LABELS, outOfPocketCents, type DeductibleTiming, type Missing, type ReadyFix } from "@/lib/contracts/ready";
@@ -26,6 +27,8 @@ type Props = {
   missing: Missing[];
   /** The customer contracts this job gets (staff only). */
   contractNames: string[];
+  /** The job's customer documents, newest first (staff only). */
+  documents: { id: string; title: string; status: string; createdAt: string }[];
 };
 
 /** The job's Contract details section: what's filled in and, for staff, what's still needed. */
@@ -38,6 +41,7 @@ export function ContractSummary(p: Props) {
   return (
     <div className="grid grid-cols-1 gap-3">
       {p.canEdit ? <ReadyCheck {...p} /> : null}
+      {p.canEdit ? <Documents {...p} /> : null}
       <dl className="grid grid-cols-2 gap-4 rounded-xl border p-4">
         {p.canEdit ? (
           <Detail label="Customer contracts" wide>
@@ -97,6 +101,35 @@ export function ContractSummary(p: Props) {
           <PencilIcon aria-hidden />
           Edit contract details
         </ButtonLink>
+      ) : null}
+    </div>
+  );
+}
+
+const DOCUMENT_STATUS: Record<string, string> = { signing: "Being signed", signed: "Signed", cancelled: "Cancelled" };
+
+function Documents({ jobId, missing, documents }: Props) {
+  const open = documents.some((d) => d.status === "signing");
+  if (!documents.length && missing.length) return null;
+  return (
+    <div className="grid gap-2 rounded-xl border p-4">
+      <p className="font-medium">Customer documents</p>
+      {documents.length ? (
+        <ul className="grid gap-1" aria-label="Customer documents">
+          {documents.map((d) => (
+            <li key={d.id}>
+              <Link href={`/jobs/${jobId}/documents/${d.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                {d.title}: {DOCUMENT_STATUS[d.status] ?? d.status}
+              </Link>{" "}
+              <span className="text-sm text-muted-foreground">
+                (made <LocalTime iso={d.createdAt} format="date" />)
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {!open && !missing.length ? (
+        <CreateDocumentButton jobId={jobId} label={documents.length ? "Create a new contract document" : "Create contract document"} />
       ) : null}
     </div>
   );

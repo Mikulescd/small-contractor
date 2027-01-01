@@ -122,6 +122,11 @@ export function fieldKind(f: Pick<ContractField, "key">): KeyInfo["kind"] {
   return CONTRACT_KEYS[f.key].kind;
 }
 
+/** Filled in as people sign (signatures, initials, signing dates, the company signer), not when the document is made. */
+export function isSignedKey(key: ContractKey): boolean {
+  return !isScopeKey(key) && Boolean((CONTRACT_KEYS[key] as KeyInfo).signed);
+}
+
 export function fieldSigner(f: Pick<ContractField, "key">): ContractSigner | undefined {
   return isScopeKey(f.key) ? undefined : (CONTRACT_KEYS[f.key] as KeyInfo).signer;
 }

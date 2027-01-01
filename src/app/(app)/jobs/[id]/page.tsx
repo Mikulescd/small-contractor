@@ -19,6 +19,7 @@ import { getCompanyDocDetails, getJobContract } from "@/lib/contracts/queries";
 import { appliesToJob } from "@/lib/contracts/files";
 import { missingForContract } from "@/lib/contracts/ready";
 import { listContractTemplates } from "@/lib/contracts/templates";
+import { listJobDocuments } from "@/lib/contracts/documents";
 import { listCrewPeople, listCrews } from "@/lib/crews/queries";
 import { jobTypeLabel } from "@/lib/jobs/constants";
 import { listJobFiles } from "@/lib/jobs/files";
@@ -48,6 +49,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     scopeItems,
     companyDocs,
     contractTemplates,
+    documents,
   ] = await Promise.all([
     getJob(id),
     listStages(),
@@ -63,6 +65,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     listScopeItems(me.membership.companyId),
     getCompanyDocDetails(me.membership.companyId),
     listContractTemplates(me.membership.companyId),
+    listJobDocuments(me.membership.companyId, id),
   ]);
   const canEdit = isStaffRole(me.membership.role);
   const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
@@ -242,6 +245,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             isAdmin={isAdminRole(me.membership.role)}
             missing={missing}
             contractNames={jobContracts.map((t) => t.name)}
+            documents={documents}
           />
         </Section>
 

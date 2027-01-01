@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AgreementTemplate, LinkDaysSelect } from "@/components/settings/agreement-template";
+import { CancelPeriod } from "@/components/settings/cancel-period";
 import { ContractTemplates } from "@/components/settings/contract-templates";
 import { CompanyLogo } from "@/components/settings/company-logo";
 import { CompanyProfileForm } from "@/components/settings/company-profile-form";
@@ -26,7 +27,7 @@ import {
   SWITCHABLE_ROLES,
 } from "@/lib/auth/permissions";
 import { getContractorTemplate, getLinkDays } from "@/lib/agreements/queries";
-import { listContractTemplates } from "@/lib/contracts/templates";
+import { getCancelSettings, listContractTemplates } from "@/lib/contracts/templates";
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
@@ -217,7 +218,7 @@ export default async function SettingsPage() {
 /** Only for people who manage sales settings (RLS gives others nothing). */
 /** `canEditNotices`: owners and admins change which notices go to phones (the setting is the company's). */
 async function SalesMenu({ companyId, canEditNotices }: { companyId: string; canEditNotices: boolean }) {
-  const [tiers, tierByUser, team, seeTier, template, linkDays, today, pushKinds, scopeItems, contracts] = await Promise.all([
+  const [tiers, tierByUser, team, seeTier, template, linkDays, today, pushKinds, scopeItems, contracts, cancel] = await Promise.all([
     listSalesTiers(companyId),
     repTiers(companyId),
     listTeam(companyId),
@@ -228,6 +229,7 @@ async function SalesMenu({ companyId, canEditNotices }: { companyId: string; can
     getPushKinds(companyId),
     listScopeItems(companyId),
     listContractTemplates(companyId),
+    getCancelSettings(companyId),
   ]);
   const reps: Record<string, string[]> = {};
   for (const m of team) {
@@ -320,6 +322,18 @@ async function SalesMenu({ companyId, canEditNotices }: { companyId: string; can
             used: c.used,
           }))}
         />
+      </section>
+      <section aria-labelledby="cancel-period-heading" className="grid gap-2 border-t pt-4">
+        <div className="grid gap-1">
+          <h3 id="cancel-period-heading" className="font-semibold">
+            Cancel period
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            The last day a customer can cancel prints on contracts with a cancel-by box. It&apos;s counted from the day Owner
+            1 signs, skipping Sundays and holidays.
+          </p>
+        </div>
+        <CancelPeriod settings={cancel} />
       </section>
       <section aria-labelledby="sales-phone-notices-heading" className="grid gap-2 border-t pt-4">
         <div className="grid gap-1">

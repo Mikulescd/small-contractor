@@ -1,6 +1,6 @@
 import type { UserRole } from "@/lib/auth/types";
 
-/** Permissions an owner can switch per role. Keep in step with the role_permissions check (migration 0030). */
+/** Permissions an owner can switch per role. Keep in step with the role_permissions check (migration 0034). */
 export const SWITCHABLE_PERMISSIONS = [
   "view_all_jobs",
   "schedule_jobs",
@@ -9,6 +9,7 @@ export const SWITCHABLE_PERMISSIONS = [
   "manage_sales",
   "manage_credentials",
   "see_job_value",
+  "sign_contracts",
 ] as const;
 export type SwitchablePermission = (typeof SWITCHABLE_PERMISSIONS)[number];
 
@@ -20,6 +21,7 @@ export const PERMISSION_LABELS: Record<SwitchablePermission, string> = {
   manage_sales: "Manage sales settings, and each rep's tier and rate",
   manage_credentials: "Change third-party credentials",
   see_job_value: "See jobs' estimated value",
+  sign_contracts: "Sign customer contracts for the company",
 };
 
 /** Roles that have switches. Owners always have every permission. */
@@ -36,6 +38,7 @@ export function hasSwitch(role: SwitchableRole, permission: SwitchablePermission
   if (permission === "manage_sales") return role === "admin" || role === "office";
   if (permission === "manage_credentials") return role === "admin";
   if (permission === "see_job_value") return role === "crew";
+  if (permission === "sign_contracts") return role === "admin" || role === "office";
   return permission !== "schedule_jobs" || role !== "crew";
 }
 
@@ -57,7 +60,7 @@ export function fixedPermissions(role: UserRole): FixedPermission[] {
         ? [{ label: "See jobs assigned to them or their crew, with the contact and address", allowed: true }]
         : [];
   // Shown as "can't" for roles that have no switch for it. Owners get these lines from the switch list.
-  const neverManages: FixedPermission[] = (["manage_sales", "manage_credentials"] as const)
+  const neverManages: FixedPermission[] = (["manage_sales", "manage_credentials", "sign_contracts"] as const)
     .filter((p) => role !== "owner" && !hasSwitch(role, p))
     .map((p) => ({ label: PERMISSION_LABELS[p], allowed: false }));
   // Crew have a switch for this; owners get it from the switch list.

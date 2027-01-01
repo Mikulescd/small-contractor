@@ -62,6 +62,23 @@ insert into job_scope (job_id, item_id, company_id) values
 insert into job_contracts (job_id, company_id, notes) values
   ('fe000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', 'A notes'),
   ('fe000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', 'B notes');
+insert into company_holidays (company_id, day, name) values
+  ('f0000000-0000-4000-a000-00000000000a', '2027-07-05', 'A day'), ('f0000000-0000-4000-a000-00000000000b', '2027-07-05', 'B day');
+insert into customer_documents (id, company_id, job_id, title, has_owner2, rep_user_id, details, pages, fields, filled_path, filled_sha256)
+select ('f8000000-0000-4000-a000-00000000000' || s)::uuid, ('f0000000-0000-4000-a000-00000000000' || s)::uuid,
+  ('fe000000-0000-4000-a000-00000000000' || s)::uuid, upper(s) || ' document', false,
+  (case s when 'a' then 'fa000000-0000-4000-a000-000000000001' else 'fb000000-0000-4000-a000-000000000001' end)::uuid,
+  '{}', '[{"w":1,"h":1}]', '[]',
+  'f0000000-0000-4000-a000-00000000000' || s || '/documents/f8000000-0000-4000-a000-00000000000' || s || '/f9000000-0000-4000-a000-00000000000' || s || '.pdf',
+  repeat(s, 64)
+from unnest(array['a', 'b']) s;
+insert into customer_document_parts (document_id, company_id, template_id, position, name, template_sha256)
+select d.id, d.company_id, t.id, 1, t.name, t.file_sha256
+from customer_documents d join contract_templates t on t.company_id = d.company_id;
+insert into customer_document_signatures (company_id, document_id, signer, name, signature, method)
+select company_id, id, 'owner1', 'Owner', 'data:image/png;base64,AA==', 'in_person' from customer_documents;
+insert into customer_document_links (company_id, document_id, purpose, signer, method, token_hash, pdf_url, expires_at)
+select company_id, id, 'sign', 'owner1', 'text', repeat(right(id::text, 1), 64), 'https://x', now() + interval '1 day' from customer_documents;
 insert into job_assignments (job_id, user_id, company_id) values
   ('fe000000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000002', 'f0000000-0000-4000-a000-00000000000a'),
   ('fe000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000002', 'f0000000-0000-4000-a000-00000000000b');
@@ -300,12 +317,14 @@ select is(
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.prosecdef),
-  array['accept_invitation', 'agreement_object_access', 'assign_rep_tier', 'attach_signed_agreement', 'can_access_contact', 'can_access_job', 'can_see_all_jobs', 'cancel_agreement', 'clear_choose_tier_notice', 'companies_after_insert',
-        'create_agreement_link', 'create_company', 'crew_bookings', 'decline_agreement', 'decline_agreement_by_link', 'get_invitation', 'has_permission', 'has_role', 'integration_credentials_delete_secret', 'invitations_drop_tier',
-        'is_admin', 'is_assigned_to_job', 'is_staff', 'job_file_object_access', 'job_inspections_log', 'job_visits_log', 'job_visits_notify', 'jobs_assign_creator',
-        'jobs_log_stage_change', 'memberships_close_agreements', 'memberships_drop_tier', 'memberships_need_tier', 'my_assigned_contact_ids', 'my_assigned_property_ids', 'my_company_ids', 'my_invitations',
-        'open_agreement_link', 'sales_reps_see_tier', 'save_integration_credentials', 'seed_default_job_stages', 'send_tier_agreements', 'sign_agreement_as_owner',
-        'sign_agreement_as_rep', 'sign_agreement_by_link', 'warranty_page']::text[],
+  array['accept_invitation', 'agreement_object_access', 'assign_rep_tier', 'attach_signed_agreement', 'can_access_contact', 'can_access_job', 'can_see_all_jobs', 'can_see_customer_document',
+        'cancel_agreement', 'cancel_customer_document', 'clear_choose_tier_notice', 'companies_after_insert', 'create_agreement_link', 'create_company', 'create_customer_copy_link',
+        'create_customer_document', 'create_customer_sign_link', 'crew_bookings', 'decline_agreement', 'decline_agreement_by_link', 'fill_company_holidays', 'finish_customer_document',
+        'get_invitation', 'has_permission', 'has_role', 'integration_credentials_delete_secret', 'invitations_drop_tier', 'is_admin', 'is_assigned_to_job', 'is_staff', 'job_file_object_access',
+        'job_inspections_log', 'job_visits_log', 'job_visits_notify', 'jobs_assign_creator', 'jobs_log_stage_change', 'memberships_close_agreements', 'memberships_drop_tier', 'memberships_need_tier',
+        'my_assigned_contact_ids', 'my_assigned_property_ids', 'my_company_ids', 'my_invitations', 'open_agreement_link', 'open_customer_copy_link', 'open_customer_sign_link', 'sales_reps_see_tier',
+        'save_integration_credentials', 'seed_default_job_stages', 'send_tier_agreements', 'sign_agreement_as_owner', 'sign_agreement_as_rep', 'sign_agreement_by_link',
+        'sign_customer_document_as_rep', 'sign_customer_document_by_link', 'sign_customer_document_in_person', 'warranty_page']::text[],
   'SECURITY DEFINER functions (they skip RLS) match the reviewed list — review any new one for tenant leaks, then add it here');
 select is((select array_agg(id) from storage.buckets where public), null, 'no storage bucket is public');
 -- Grants are explicit (0007): hosted projects don't add default grants the way the local stack does.
@@ -324,7 +343,8 @@ select is(
    where p.pronamespace = 'public'::regnamespace
      and p.proname in ('my_company_ids', 'has_role', 'is_staff', 'is_admin', 'is_assigned_to_job',
                        'my_assigned_contact_ids', 'my_assigned_property_ids', 'create_company', 'job_file_object_access',
-                       'has_permission', 'can_see_all_jobs', 'can_access_job', 'can_access_contact', 'can_manage_crews', 'can_schedule_jobs', 'crew_bookings', 'sales_reps_see_tier', 'agreement_object_access')
+                       'has_permission', 'can_see_all_jobs', 'can_access_job', 'can_access_contact', 'can_manage_crews', 'can_schedule_jobs', 'crew_bookings', 'sales_reps_see_tier', 'agreement_object_access',
+                       'can_see_customer_document')
      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   null, 'authenticated can execute the RLS helpers its policies call');
 

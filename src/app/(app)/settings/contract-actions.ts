@@ -150,3 +150,40 @@ export async function removeContractTemplate(templateId: string): Promise<Result
   if (!template.used) await supabase.storage.from(CONTRACT_BUCKET).remove([template.storagePath]);
   revalidateApp();
 }
+
+/** How many business days customers have to cancel, and whether Saturdays count as business days. */
+export async function saveCancelPeriod(days: number, saturdaysCount: boolean): Promise<Result> {
+  const me = await salesManager();
+  if (!me || !z.number().int().min(0).max(30).safeParse(days).success || typeof saturdaysCount !== "boolean") return NOT_ALLOWED;
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("sales_settings")
+    .upsert({ company_id: me.membership.companyId, cancel_days: days, cancel_skip_saturday: !saturdaysCount });
+  if (error) return { error: "Couldn't save. Please try again." };
+  revalidateApp();
+}
+
+const holidaySchema = z.object({
+  day: z.iso.date("Choose the date"),
+  name: z.string().trim().min(1, "Enter a name").max(60, "Keep the name under 60 characters"),
+});
+
+export async function addHoliday(input: { day: string; name: string }): Promise<Result> {
+  const me = await salesManager();
+  if (!me) return NOT_ALLOWED;
+  const parsed = holidaySchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the holiday." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("company_holidays").insert({ company_id: me.membership.companyId, ...parsed.data });
+  if (error) return error.code === "23505" ? { error: "That date is already a holiday." } : { error: "Couldn't save. Please try again." };
+  revalidateApp();
+}
+
+export async function removeHoliday(id: string): Promise<Result> {
+  const me = await salesManager();
+  if (!me || !isId(id)) return NOT_ALLOWED;
+  const supabase = await createClient();
+  const { error } = await supabase.from("company_holidays").delete().eq("company_id", me.membership.companyId).eq("id", id);
+  if (error) return { error: "Couldn't remove it. Please try again." };
+  revalidateApp();
+}

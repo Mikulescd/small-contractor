@@ -25,16 +25,18 @@ test("phone notices: the company picks which kinds, each person turns them on pe
   await reminder.click();
   await expect(reminder).toHaveAttribute("aria-checked", "true");
 
-  // Sales settings: the five sales and agreement kinds.
+  // Sales settings: the seven sales, agreement and customer contract kinds.
   await main(page).getByText("Sales settings", { exact: true }).click();
   const sales = main(page).getByRole("list", { name: "Kinds of sales phone notices" });
-  await expect(sales.getByRole("switch")).toHaveCount(5);
+  await expect(sales.getByRole("switch")).toHaveCount(7);
   for (const name of [
     "Choose a sales rep's tier",
     "Agreement to sign",
     "Agreement for an owner to sign",
     "Agreement signed",
     "Agreement declined",
+    "Customer contract to sign",
+    "Customer contract signed",
   ]) {
     await expect(sales.getByRole("switch", { name: `Phone notices: ${name}` })).toBeVisible();
   }

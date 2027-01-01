@@ -34,6 +34,8 @@ const ICONS: Record<NoticeKind, typeof BellIcon> = {
   countersign: FileSignatureIcon,
   agreement_signed: FileCheckIcon,
   agreement_declined: FileXIcon,
+  contract_sign: FileSignatureIcon,
+  contract_signed: FileCheckIcon,
 };
 
 export default async function NoticesPage({ searchParams }: PageProps<"/notices">) {
