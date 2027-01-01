@@ -85,7 +85,10 @@ test("a rep and an owner sign an Independent Contractor Agreement, and the tier 
   await openSales(page);
   const pdf = info.outputPath("agreement.pdf");
   await samplePdf(pdf);
-  await main(page).locator('input[type="file"][accept*="pdf"]').setInputFiles(pdf);
+  await main(page)
+    .getByRole("region", { name: "Independent Contractor Agreement" })
+    .locator('input[type="file"][accept*="pdf"]')
+    .setInputFiles(pdf);
   await expect(page).toHaveURL(/\/settings\/agreements\//);
   await expect(main(page).locator('[aria-busy="false"]')).toHaveCount(1); // the PDF finished drawing
   await placeBox(page, "Sales rep: signature", "Sales rep: signature", 0.1, 0.8);
@@ -176,7 +179,10 @@ test("a rep signs with a link, without signing in, and older links stop working"
   await openSales(page);
   const pdf = info.outputPath("agreement.pdf");
   await samplePdf(pdf);
-  await main(page).locator('input[type="file"][accept*="pdf"]').setInputFiles(pdf);
+  await main(page)
+    .getByRole("region", { name: "Independent Contractor Agreement" })
+    .locator('input[type="file"][accept*="pdf"]')
+    .setInputFiles(pdf);
   await expect(main(page).locator('[aria-busy="false"]')).toHaveCount(1);
   await placeBox(page, "Sales rep: signature", "Sales rep: signature", 0.1, 0.8);
   await placeBox(page, "Owner: signature", "Owner: signature", 0.55, 0.8);

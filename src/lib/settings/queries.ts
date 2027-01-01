@@ -5,6 +5,7 @@ import type { CurrentMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
 import type { CrewReminder } from "@/lib/crews/reminders";
 import { LOGO_BUCKET } from "@/lib/files/logo";
+import { WARRANTY_BUCKET } from "@/lib/files/warranty";
 import { createClient } from "@/lib/supabase/server";
 import { docusignConfigSchema, type DocusignConfig } from "@/lib/validation/settings";
 import { isNoticeKind, type NoticeKind } from "@/lib/notices/kinds";
@@ -115,5 +116,27 @@ export async function getCrewSettings(
     timeZone: company.data?.time_zone ?? null,
     workerLeadersAllowed: company.data?.worker_leaders_allowed ?? false,
     pushKinds: (company.data?.push_kinds ?? []).filter(isNoticeKind),
+  };
+}
+
+/** The warranty page's address part and every uploaded version, newest first, with links to open them. */
+export async function getWarranty(companyId: string) {
+  const supabase = await createClient();
+  const [company, versions] = await Promise.all([
+    supabase.from("companies").select("warranty_slug").eq("id", companyId).single(),
+    supabase
+      .from("company_warranties")
+      .select("id, storage_path, created_at")
+      .eq("company_id", companyId)
+      .order("created_at", { ascending: false }),
+  ]);
+  if (company.error) throw new Error(`Could not load the warranty: ${company.error.message}`);
+  if (versions.error) throw new Error(`Could not load the warranty: ${versions.error.message}`);
+  const signed = versions.data.length
+    ? await supabase.storage.from(WARRANTY_BUCKET).createSignedUrls(versions.data.map((v) => v.storage_path), 60 * 60)
+    : { data: [] };
+  return {
+    slug: company.data.warranty_slug,
+    versions: versions.data.map((v, i) => ({ id: v.id, createdAt: v.created_at, url: signed.data?.[i]?.signedUrl ?? null })),
   };
 }

@@ -12,6 +12,7 @@ import {
   createSigningLink,
   type SigningLink,
 } from "@/app/(app)/agreements/actions";
+import { CopyButton } from "@/components/copy-button";
 import { FormField, FormMessage } from "@/components/form-field";
 import { SelectField } from "@/components/select-field";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -258,30 +259,6 @@ export function AgreementPanel({ companyId, userId, name, phone, email, agreemen
 const isApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 
 /** Copies text, saying so on the button for a moment. */
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  const [failed, setFailed] = useState(false);
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="touch"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setCopied(true);
-          setFailed(false);
-          setTimeout(() => setCopied(false), 2000);
-        } catch {
-          setFailed(true);
-        }
-      }}
-    >
-      {copied ? "Copied" : failed ? "Select and copy it above" : label}
-    </Button>
-  );
-}
-
 /**
  * Text link / Email link: a link the rep can sign with, without signing in (migration 0028). Text
  * opens the phone's texting app with the message filled in; email gives a message to paste into

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { warrantyPageUrl } from "@/lib/files/warranty";
+import { requestOrigin } from "@/lib/request-origin";
 import type { ScopeAnswer } from "@/lib/scope/items";
 import { createClient } from "@/lib/supabase/server";
 
@@ -52,12 +54,17 @@ export async function getJobContract(companyId: string, jobId: string): Promise<
 /** The company details a contract prints (Company profile). */
 export async function getCompanyDocDetails(companyId: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("companies")
-    .select("name, legal_name, phone, email, address, license_number, warranty_url")
-    .eq("id", companyId)
-    .single();
+  const [{ data, error }, warranty] = await Promise.all([
+    supabase
+      .from("companies")
+      .select("name, legal_name, phone, email, address, license_number, warranty_url, warranty_slug")
+      .eq("id", companyId)
+      .single(),
+    supabase.from("company_warranties").select("id").eq("company_id", companyId).limit(1),
+  ]);
   if (error) throw new Error(`Could not load the company: ${error.message}`);
+  // A typed address wins; otherwise the company's own warranty page, once it has an address and a PDF.
+  const page = data.warranty_slug && warranty.data?.length ? warrantyPageUrl(await requestOrigin(), data.warranty_slug) : null;
   return {
     /** The legal name, or the everyday name when none is set. */
     legalName: data.legal_name ?? data.name,
@@ -65,6 +72,6 @@ export async function getCompanyDocDetails(companyId: string) {
     email: data.email,
     address: data.address,
     licenseNumber: data.license_number,
-    warrantyUrl: data.warranty_url,
+    warrantyUrl: data.warranty_url ?? page,
   };
 }

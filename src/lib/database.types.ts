@@ -103,14 +103,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "address": string | null,"created_at": string,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"legal_name": string | null,"license_number": string | null,"logo_path": string | null,"name": string,"phone": string | null,"push_kinds": (string)[],"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"warranty_url": string | null,"worker_leaders_allowed": boolean
+                    "address": string | null,"created_at": string,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"legal_name": string | null,"license_number": string | null,"logo_path": string | null,"logo_public_url": string | null,"name": string,"phone": string | null,"push_kinds": (string)[],"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"warranty_slug": string | null,"warranty_url": string | null,"worker_leaders_allowed": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"legal_name"?: string | null,"license_number"?: string | null,"logo_path"?: string | null,"name": string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"warranty_url"?: string | null,"worker_leaders_allowed"?: boolean
+                    "address"?: string | null,"created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"legal_name"?: string | null,"license_number"?: string | null,"logo_path"?: string | null,"logo_public_url"?: string | null,"name": string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"warranty_slug"?: string | null,"warranty_url"?: string | null,"worker_leaders_allowed"?: boolean
                   }
                   Update: {
-                    "address"?: string | null,"created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"legal_name"?: string | null,"license_number"?: string | null,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"warranty_url"?: string | null,"worker_leaders_allowed"?: boolean
+                    "address"?: string | null,"created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"legal_name"?: string | null,"license_number"?: string | null,"logo_path"?: string | null,"logo_public_url"?: string | null,"name"?: string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"warranty_slug"?: string | null,"warranty_url"?: string | null,"worker_leaders_allowed"?: boolean
                   }
                   Relationships: [
                     
@@ -131,6 +131,26 @@ isOneToOne: false
       foreignKeyName: "company_settings_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: true
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"company_warranties": {
+                  Row: {
+                    "company_id": string,"created_at": string,"created_by": string | null,"file_url": string,"id": string,"pages": NonNullable<Json>,"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"created_by"?: string | null,"file_url": string,"id"?: string,"pages": NonNullable<Json>,"storage_path": string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"created_by"?: string | null,"file_url"?: string,"id"?: string,"pages"?: NonNullable<Json>,"storage_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_warranties_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["id"]
     }
@@ -1225,6 +1245,11 @@ isOneToOne: false
                            },
 "visit_recipients":
 { Args: { "p_crew_id": string,"p_job_id": string }; Returns: string[]
+                           },
+"warranty_page":
+{ Args: { "p_slug": string }; Returns: {
+              "company_name": string,"email": string,"file_url": string,"logo_url": string,"pages": Json,"phone": string,"updated_at": string
+            }[]
                            }
           }
           Enums: {

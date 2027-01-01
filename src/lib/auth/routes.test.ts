@@ -26,6 +26,7 @@ describe("authRedirectFor", () => {
     expect(authRedirectFor("/auth/confirm", "?code=x", false)).toBeNull();
     expect(authRedirectFor("/invite/abc123", "", false)).toBeNull();
     expect(authRedirectFor("/sign/abc123", "", false)).toBeNull();
+    expect(authRedirectFor("/warranty/gc-construction", "", false)).toBeNull();
     expect(authRedirectFor("/forgot-password", "", false)).toBeNull();
     expect(authRedirectFor("/reset-password", "", false)).toBe("/login?next=%2Freset-password");
   });

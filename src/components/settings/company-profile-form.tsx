@@ -77,6 +77,9 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfileInput }
           error={errors.warrantyUrl?.message}
           {...form.register("warrantyUrl")}
         />
+        <p className="-mt-2 text-sm text-muted-foreground">
+          Leave blank to use your own warranty page, set up below.
+        </p>
       </fieldset>
       {result ? <FormMessage tone={result.tone}>{result.text}</FormMessage> : null}
       <Button type="submit" size="touch" disabled={isSubmitting}>

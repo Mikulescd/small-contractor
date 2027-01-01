@@ -47,6 +47,9 @@ insert into jobs (id, company_id, contact_id, property_id, title) values
 insert into job_values (job_id, company_id, estimated_value_cents) values
   ('fe000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', 100000),
   ('fe000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', 200000);
+insert into company_warranties (company_id, storage_path, file_url, pages) values
+  ('f0000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a/f6000000-0000-4000-a000-00000000000a.pdf', 'https://a', '[{"w":1,"h":1}]'),
+  ('f0000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b/f6000000-0000-4000-a000-00000000000b.pdf', 'https://b', '[{"w":1,"h":1}]');
 insert into scope_items (id, company_id, section, name) values
   ('f5000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', 'roofing', 'A item'),
   ('f5000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', 'roofing', 'B item');
@@ -299,7 +302,7 @@ select is(
         'is_admin', 'is_assigned_to_job', 'is_staff', 'job_file_object_access', 'job_inspections_log', 'job_visits_log', 'job_visits_notify', 'jobs_assign_creator',
         'jobs_log_stage_change', 'memberships_close_agreements', 'memberships_drop_tier', 'memberships_need_tier', 'my_assigned_contact_ids', 'my_assigned_property_ids', 'my_company_ids', 'my_invitations',
         'open_agreement_link', 'sales_reps_see_tier', 'save_integration_credentials', 'seed_default_job_stages', 'send_tier_agreements', 'sign_agreement_as_owner',
-        'sign_agreement_as_rep', 'sign_agreement_by_link']::text[],
+        'sign_agreement_as_rep', 'sign_agreement_by_link', 'warranty_page']::text[],
   'SECURITY DEFINER functions (they skip RLS) match the reviewed list — review any new one for tenant leaks, then add it here');
 select is((select array_agg(id) from storage.buckets where public), null, 'no storage bucket is public');
 -- Grants are explicit (0007): hosted projects don't add default grants the way the local stack does.

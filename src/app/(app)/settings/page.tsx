@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { AgreementTemplate, LinkDaysSelect } from "@/components/settings/agreement-template";
 import { CompanyLogo } from "@/components/settings/company-logo";
 import { CompanyProfileForm } from "@/components/settings/company-profile-form";
+import { CompanyWarranty } from "@/components/settings/company-warranty";
 import { CrewReminders } from "@/components/settings/crew-reminders";
 import { DocusignForm } from "@/components/settings/docusign-form";
 import { PermissionSwitch } from "@/components/settings/permission-switch";
@@ -37,10 +38,13 @@ import {
   getPushKinds,
   getDocusignConfig,
   getTrainingUrl,
+  getWarranty,
   hasPermission,
   rolesWithPermission,
 } from "@/lib/settings/queries";
 import { listTeam } from "@/lib/team/queries";
+import { suggestWarrantySlug } from "@/lib/files/warranty";
+import { requestOrigin } from "@/lib/request-origin";
 import { CREW_NOTICE_KINDS, SALES_NOTICE_KINDS } from "@/lib/notices/kinds";
 
 export const metadata = { title: "Settings · ContractorCRM" };
@@ -64,7 +68,7 @@ export default async function SettingsPage() {
     );
   }
   const canEdit = membership.role === "owner";
-  const [switches, trainingUrl, docusign, company, crewSettings, crews, crewWorkers, wording] = await Promise.all([
+  const [switches, trainingUrl, docusign, company, crewSettings, crews, crewWorkers, wording, warranty, origin] = await Promise.all([
     Promise.all(
       SWITCHABLE_PERMISSIONS.map(async (permission) => ({
         permission,
@@ -78,6 +82,8 @@ export default async function SettingsPage() {
     listCrews(membership.companyId),
     listCrewWorkers(membership.companyId),
     getTextWording(membership.companyId),
+    getWarranty(membership.companyId),
+    requestOrigin(),
   ]);
 
   const workerLeaders = crews.flatMap((c) => {
@@ -89,7 +95,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Settings" back={{ href: "/more", label: "More" }} />
       <div className="grid gap-4 p-4 md:max-w-4xl md:p-8">
-        <SettingsMenu title="Company profile" description="Name, contact details, logo and details for documents">
+        <SettingsMenu title="Company profile" description="Name, contact details, logo, details for documents and the warranty page">
           <CompanyLogo companyId={membership.companyId} url={company.logoUrl} />
           <CompanyProfileForm
             profile={{
@@ -101,6 +107,13 @@ export default async function SettingsPage() {
               licenseNumber: company.licenseNumber ?? "",
               warrantyUrl: company.warrantyUrl ?? "",
             }}
+          />
+          <CompanyWarranty
+            companyId={membership.companyId}
+            origin={origin}
+            slug={warranty.slug}
+            suggestedSlug={suggestWarrantySlug(company.name)}
+            versions={warranty.versions}
           />
         </SettingsMenu>
         <SettingsMenu title="User permissions" description="What each role can see and do">
