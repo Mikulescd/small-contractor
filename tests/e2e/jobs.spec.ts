@@ -30,7 +30,7 @@ test("create an insurance job, move stages, add notes, mark lost, find it in boa
   await expect(stageButton(page, "Lead")).toHaveAttribute("aria-pressed", "true");
   const details = main(page).getByRole("region", { name: "Details" });
   await expect(details.getByText("$14,500")).toBeVisible();
-  await expect(details.getByText("Insurance")).toBeVisible();
+  await expect(details.getByText("Insurance", { exact: true })).toBeVisible();
   const claim = main(page).getByRole("region", { name: "Insurance claim" });
   await expect(claim.getByText("State Farm")).toBeVisible();
   await expect(claim.getByText("CLM-123")).toBeVisible();

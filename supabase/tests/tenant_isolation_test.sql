@@ -50,6 +50,9 @@ insert into job_values (job_id, company_id, estimated_value_cents) values
 insert into company_warranties (company_id, storage_path, file_url, pages) values
   ('f0000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a/f6000000-0000-4000-a000-00000000000a.pdf', 'https://a', '[{"w":1,"h":1}]'),
   ('f0000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b/f6000000-0000-4000-a000-00000000000b.pdf', 'https://b', '[{"w":1,"h":1}]');
+insert into contract_templates (company_id, name, storage_path, file_sha256, pages) values
+  ('f0000000-0000-4000-a000-00000000000a', 'A contract', 'f0000000-0000-4000-a000-00000000000a/templates/f7000000-0000-4000-a000-00000000000a.pdf', repeat('a', 64), '[{"w":1,"h":1}]'),
+  ('f0000000-0000-4000-a000-00000000000b', 'B contract', 'f0000000-0000-4000-a000-00000000000b/templates/f7000000-0000-4000-a000-00000000000b.pdf', repeat('b', 64), '[{"w":1,"h":1}]');
 insert into scope_items (id, company_id, section, name) values
   ('f5000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000a', 'roofing', 'A item'),
   ('f5000000-0000-4000-a000-00000000000b', 'f0000000-0000-4000-a000-00000000000b', 'roofing', 'B item');

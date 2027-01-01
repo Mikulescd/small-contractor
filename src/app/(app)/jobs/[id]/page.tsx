@@ -16,7 +16,9 @@ import { isAdminRole, isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { formatAddress, formatPhone, mapsUrl, telHref } from "@/lib/contacts/format";
 import { getCompanyDocDetails, getJobContract } from "@/lib/contracts/queries";
+import { appliesToJob } from "@/lib/contracts/files";
 import { missingForContract } from "@/lib/contracts/ready";
+import { listContractTemplates } from "@/lib/contracts/templates";
 import { listCrewPeople, listCrews } from "@/lib/crews/queries";
 import { jobTypeLabel } from "@/lib/jobs/constants";
 import { listJobFiles } from "@/lib/jobs/files";
@@ -45,6 +47,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     { contract, scope },
     scopeItems,
     companyDocs,
+    contractTemplates,
   ] = await Promise.all([
     getJob(id),
     listStages(),
@@ -59,6 +62,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     getJobContract(me.membership.companyId, id),
     listScopeItems(me.membership.companyId),
     getCompanyDocDetails(me.membership.companyId),
+    listContractTemplates(me.membership.companyId),
   ]);
   const canEdit = isStaffRole(me.membership.role);
   const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
@@ -76,6 +80,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const property = job.properties;
   const tel = telHref(contact?.phone);
   const rep = job.owner_user_id ? members.find((m) => m.userId === job.owner_user_id) : undefined;
+  // The customer contracts this job gets, in order. Crew can't read templates, so theirs is empty.
+  const jobContracts = contractTemplates.filter((t) => t.ready && appliesToJob(t.appliesTo, job.is_insurance));
   const missing = canEdit
     ? missingForContract({
         customer: { name: contact?.display_name ?? null, phone: contact?.phone ?? null, email: contact?.email ?? null },
@@ -86,6 +92,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
         contract,
         scopeCount: scope.length,
         company: companyDocs,
+        contractCount: jobContracts.length,
       })
     : [];
 
@@ -234,6 +241,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             canEdit={canEdit}
             isAdmin={isAdminRole(me.membership.role)}
             missing={missing}
+            contractNames={jobContracts.map((t) => t.name)}
           />
         </Section>
 

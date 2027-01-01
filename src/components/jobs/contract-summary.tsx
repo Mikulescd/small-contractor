@@ -24,6 +24,8 @@ type Props = {
   /** Owners and admins can fix company and team details themselves. */
   isAdmin: boolean;
   missing: Missing[];
+  /** The customer contracts this job gets (staff only). */
+  contractNames: string[];
 };
 
 /** The job's Contract details section: what's filled in and, for staff, what's still needed. */
@@ -37,6 +39,11 @@ export function ContractSummary(p: Props) {
     <div className="grid grid-cols-1 gap-3">
       {p.canEdit ? <ReadyCheck {...p} /> : null}
       <dl className="grid grid-cols-2 gap-4 rounded-xl border p-4">
+        {p.canEdit ? (
+          <Detail label="Customer contracts" wide>
+            {p.contractNames.length ? p.contractNames.join(", ") : "None set up for this kind of job"}
+          </Detail>
+        ) : null}
         {c?.owner2Name ? (
           <Detail label="Second owner" wide>
             {[c.owner2Name, c.owner2Phone, c.owner2Email].filter(Boolean).join(" · ")}

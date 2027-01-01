@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AgreementTemplate, LinkDaysSelect } from "@/components/settings/agreement-template";
+import { ContractTemplates } from "@/components/settings/contract-templates";
 import { CompanyLogo } from "@/components/settings/company-logo";
 import { CompanyProfileForm } from "@/components/settings/company-profile-form";
 import { CompanyWarranty } from "@/components/settings/company-warranty";
@@ -25,6 +26,7 @@ import {
   SWITCHABLE_ROLES,
 } from "@/lib/auth/permissions";
 import { getContractorTemplate, getLinkDays } from "@/lib/agreements/queries";
+import { listContractTemplates } from "@/lib/contracts/templates";
 import { isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
@@ -215,7 +217,7 @@ export default async function SettingsPage() {
 /** Only for people who manage sales settings (RLS gives others nothing). */
 /** `canEditNotices`: owners and admins change which notices go to phones (the setting is the company's). */
 async function SalesMenu({ companyId, canEditNotices }: { companyId: string; canEditNotices: boolean }) {
-  const [tiers, tierByUser, team, seeTier, template, linkDays, today, pushKinds, scopeItems] = await Promise.all([
+  const [tiers, tierByUser, team, seeTier, template, linkDays, today, pushKinds, scopeItems, contracts] = await Promise.all([
     listSalesTiers(companyId),
     repTiers(companyId),
     listTeam(companyId),
@@ -225,6 +227,7 @@ async function SalesMenu({ companyId, canEditNotices }: { companyId: string; can
     companyToday(companyId),
     getPushKinds(companyId),
     listScopeItems(companyId),
+    listContractTemplates(companyId),
   ]);
   const reps: Record<string, string[]> = {};
   for (const m of team) {
@@ -232,7 +235,7 @@ async function SalesMenu({ companyId, canEditNotices }: { companyId: string; can
     if (tierId) (reps[tierId] ??= []).push(m.fullName ?? m.email ?? "Unnamed member");
   }
   return (
-    <SettingsMenu title="Sales settings" description="Sales rep tiers, commission rates, agreements and the scope list">
+    <SettingsMenu title="Sales settings" description="Sales rep tiers, commission rates, agreements, the scope list and customer contracts">
       <p className="text-sm text-muted-foreground">
         Each tier has a commission rate, and each sales rep has one tier. Choose a rep&apos;s tier on the Team page or
         when inviting them. Owners choose who else can manage this, in User permissions.
@@ -294,6 +297,29 @@ async function SalesMenu({ companyId, canEditNotices }: { companyId: string; can
           </p>
         </div>
         <ScopeList items={scopeItems} />
+      </section>
+      <section aria-labelledby="customer-contracts-heading" className="grid gap-2 border-t pt-4">
+        <div className="grid gap-1">
+          <h3 id="customer-contracts-heading" className="font-semibold">
+            Customer contracts
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            The PDFs a customer signs for a job, filled in from the job&apos;s contract details. A job gets every contract
+            used for its kind, in this order.
+          </p>
+        </div>
+        <ContractTemplates
+          companyId={companyId}
+          templates={contracts.map((c) => ({
+            id: c.id,
+            name: c.name,
+            appliesTo: c.appliesTo,
+            pageCount: c.pages.length,
+            boxCount: c.fields.length,
+            ready: c.ready,
+            used: c.used,
+          }))}
+        />
       </section>
       <section aria-labelledby="sales-phone-notices-heading" className="grid gap-2 border-t pt-4">
         <div className="grid gap-1">

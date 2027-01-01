@@ -11,6 +11,7 @@ const ready: ReadyInput = {
   contract: { deductibleTiming: "signing", estimatedStart: "2027-02-01", estimatedCompletion: "2027-02-03" },
   scopeCount: 3,
   company: { address: "1 Main St", phone: "8015550102", licenseNumber: "123", warrantyUrl: "https://x.com" },
+  contractCount: 1,
 };
 
 describe("missingForContract", () => {

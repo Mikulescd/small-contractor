@@ -175,6 +175,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"contract_templates": {
+                  Row: {
+                    "applies_to": string,"company_id": string,"created_at": string,"created_by": string | null,"fields": NonNullable<Json>,"file_sha256": string,"id": string,"name": string,"pages": NonNullable<Json>,"position": number,"retired_at": string | null,"storage_path": string,"updated_at": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "applies_to"?: string,"company_id": string,"created_at"?: string,"created_by"?: string | null,"fields"?: NonNullable<Json>,"file_sha256": string,"id"?: string,"name": string,"pages": NonNullable<Json>,"position"?: number,"retired_at"?: string | null,"storage_path": string,"updated_at"?: string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "applies_to"?: string,"company_id"?: string,"created_at"?: string,"created_by"?: string | null,"fields"?: NonNullable<Json>,"file_sha256"?: string,"id"?: string,"name"?: string,"pages"?: NonNullable<Json>,"position"?: number,"retired_at"?: string | null,"storage_path"?: string,"updated_at"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contract_templates_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"crew_members": {
                   Row: {
                     "company_id": string,"created_at": string,"crew_id": string,"user_id": string
@@ -1100,6 +1120,9 @@ isOneToOne: false
                            },
 "cancel_agreement":
 { Args: { "p_agreement_id": string }; Returns: undefined
+                           },
+"contract_object_company":
+{ Args: { "p_name": string }; Returns: string
                            },
 "create_agreement_link":
 { Args: { "p_agreement_id": string,"p_method": string,"p_template_url": string,"p_token_hash": string }; Returns: string

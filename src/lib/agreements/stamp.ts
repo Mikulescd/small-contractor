@@ -33,7 +33,7 @@ export async function inspectPdf(
 }
 
 /** Swaps characters the built-in font can't draw for "?", so an unusual name can't break signing. */
-function drawable(font: PDFFont, text: string): string {
+export function drawable(font: PDFFont, text: string): string {
   return [...text]
     .map((ch) => {
       try {
@@ -46,7 +46,7 @@ function drawable(font: PDFFont, text: string): string {
     .join("");
 }
 
-function rectOf(page: PDFPage, f: TemplateField) {
+export function rectOf(page: PDFPage, f: Pick<TemplateField, "x" | "y" | "w" | "h">) {
   const box = page.getCropBox();
   return {
     x: box.x + f.x * box.width,
@@ -56,7 +56,7 @@ function rectOf(page: PDFPage, f: TemplateField) {
   };
 }
 
-function drawFitted(
+export function drawFitted(
   page: PDFPage,
   font: PDFFont,
   raw: string,
@@ -69,7 +69,7 @@ function drawFitted(
   page.drawText(text, { x: r.x + 1, y: r.y + (r.h - size) / 2 + size * 0.2, size, font, color: rgb(0, 0, 0) });
 }
 
-function pngBytes(dataUrl: string): Uint8Array {
+export function pngBytes(dataUrl: string): Uint8Array {
   return Uint8Array.from(Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ""), "base64"));
 }
 
@@ -118,7 +118,7 @@ export async function stampAgreement(input: StampInput): Promise<Uint8Array> {
   return doc.save();
 }
 
-function wrap(font: PDFFont, text: string, size: number, width: number): string[] {
+export function wrap(font: PDFFont, text: string, size: number, width: number): string[] {
   const out: string[] = [];
   let line = "";
   for (const word of drawable(font, text).split(/\s+/)) {
@@ -132,7 +132,7 @@ function wrap(font: PDFFont, text: string, size: number, width: number): string[
   return out;
 }
 
-function addRecordPage(doc: PDFDocument, font: PDFFont, record: { heading: string; lines: string[] }) {
+export function addRecordPage(doc: PDFDocument, font: PDFFont, record: { heading: string; lines: string[] }) {
   const margin = 54;
   let page = doc.addPage([612, 792]);
   let y = 792 - margin;

@@ -155,8 +155,10 @@ test("owner sets up the scope list, fills in a job's contract details and clears
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("heading", { name: "Hal Owner" })).toBeVisible();
 
+  // Only a customer contract is left; contract-templates.spec covers setting one up.
   await page.goto(jobUrl);
-  await expect(section.getByRole("status").getByText("Ready for a contract")).toBeVisible();
+  await expect(needed(page).getByRole("listitem")).toHaveText(["Set up a customer contract for insurance jobs in Sales settings"]);
+  await expect(section.getByText("None set up for this kind of job")).toBeVisible();
 
   // Crew on the job see the scope and notes, but no money or edit button.
   const cam = await addCrewMember(email, "Cam Crew");

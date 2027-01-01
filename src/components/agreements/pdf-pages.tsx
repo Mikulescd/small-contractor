@@ -103,3 +103,35 @@ export function PdfPages({ url, pages, overlay }: Props) {
     </div>
   );
 }
+
+/** A run of text on a page, in fractions of the page from the top left (y is the top). */
+export type PdfTextItem = { str: string; x: number; y: number; w: number; h: number };
+
+/** Every page's text with its position, for suggesting where boxes go. Browser only. */
+export async function readPdfText(url: string): Promise<PdfTextItem[][]> {
+  const lib = await loadPdfjs();
+  const port = newWorkerPort();
+  const worker = lib.PDFWorker.create({ port });
+  const task = lib.getDocument({ url, worker });
+  try {
+    const doc = await task.promise;
+    const pages: PdfTextItem[][] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const { width, height } = page.getViewport({ scale: 1 });
+      const content = await page.getTextContent();
+      pages.push(
+        content.items.flatMap((item) => {
+          if (!("str" in item) || !item.str.trim()) return [];
+          const [, , , , e, f] = item.transform as number[];
+          return [{ str: item.str, x: e! / width, y: 1 - (f! + item.height) / height, w: item.width / width, h: item.height / height }];
+        }),
+      );
+    }
+    return pages;
+  } finally {
+    await task.destroy();
+    worker.destroy();
+    port.terminate();
+  }
+}

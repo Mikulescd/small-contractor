@@ -17,6 +17,8 @@ export type ReadyInput = {
   contract: { deductibleTiming: string | null; estimatedStart: string | null; estimatedCompletion: string | null } | null;
   scopeCount: number;
   company: { address: string | null; phone: string | null; licenseNumber: string | null; warrantyUrl: string | null };
+  /** Customer contracts set up for this kind of job and ready to use. */
+  contractCount: number;
 };
 
 /** The missing pieces, in the order they'd be fixed. Empty means ready. */
@@ -49,6 +51,12 @@ export function missingForContract(v: ReadyInput): Missing[] {
   need(v.company.phone, "companyPhone", "Add the company phone in Settings", "company");
   need(v.company.licenseNumber, "license", "Add the license number in Settings", "company");
   need(v.company.warrantyUrl, "warrantyUrl", "Add the warranty web address in Settings", "company");
+  need(
+    v.contractCount > 0,
+    "contractTemplate",
+    `Set up a customer contract for ${v.isInsurance ? "insurance" : "retail"} jobs in Sales settings`,
+    "company",
+  );
   return out;
 }
 
