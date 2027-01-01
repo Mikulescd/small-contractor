@@ -55,25 +55,32 @@ export async function listMembers() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("memberships")
-    .select("user_id, full_name, role, phone")
+    .select("user_id, full_name, role, phone, email")
     .eq("company_id", membership.companyId)
     .order("full_name");
   if (error) throw new Error(`Could not load team: ${error.message}`);
-  return data.map((m) => ({ userId: m.user_id, name: m.full_name ?? "Unnamed member", role: m.role, phone: m.phone }));
+  return data.map((m) => ({
+    userId: m.user_id,
+    name: m.full_name ?? "Unnamed member",
+    fullName: m.full_name,
+    role: m.role,
+    phone: m.phone,
+    email: m.email,
+  }));
 }
 
 /**
  * The estimated value is kept in job_values (migration 0029), which hides it from crew users when
  * the company turns that on: they get no row, so the value reads as empty.
  */
-type ValueRow = { estimated_value_cents: number };
+type ValueRow = { estimated_value_cents: number | null; upgrades_cents?: number | null };
 function withValue<T extends { job_values: ValueRow[] | ValueRow | null }>(
   row: T,
-): Omit<T, "job_values"> & { estimated_value_cents: number | null } {
+): Omit<T, "job_values"> & { estimated_value_cents: number | null; upgrades_cents: number | null } {
   const { job_values, ...job } = row;
   // One row at most (job_id is its key); the API may hand it back as a list.
   const value = Array.isArray(job_values) ? job_values[0] : job_values;
-  return { ...job, estimated_value_cents: value?.estimated_value_cents ?? null };
+  return { ...job, estimated_value_cents: value?.estimated_value_cents ?? null, upgrades_cents: value?.upgrades_cents ?? null };
 }
 
 const JOB_CARD_COLUMNS =
@@ -146,7 +153,7 @@ export async function getJob(id: string) {
     supabase
       .from("jobs")
       .select(
-        "*, job_values(estimated_value_cents), contacts(id, display_name, phone, email), properties(id, street, city, state, zip), job_stages(id, name, system_key)",
+        "*, job_values(estimated_value_cents, upgrades_cents), contacts(id, display_name, phone, email), properties(id, street, city, state, zip), job_stages(id, name, system_key)",
       )
       .eq("company_id", membership.companyId)
       .eq("id", id)

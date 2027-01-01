@@ -67,14 +67,23 @@ export async function getCompanyProfile(companyId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("companies")
-    .select("name, phone, email, logo_path")
+    .select("name, phone, email, logo_path, legal_name, address, license_number, warranty_url")
     .eq("id", companyId)
     .single();
   if (error) throw new Error(`Could not load the company: ${error.message}`);
   const signed = data.logo_path
     ? await supabase.storage.from(LOGO_BUCKET).createSignedUrl(data.logo_path, 60 * 60)
     : null;
-  return { name: data.name, phone: data.phone, email: data.email, logoUrl: signed?.data?.signedUrl ?? null };
+  return {
+    name: data.name,
+    phone: data.phone,
+    email: data.email,
+    legalName: data.legal_name,
+    address: data.address,
+    licenseNumber: data.license_number,
+    warrantyUrl: data.warranty_url,
+    logoUrl: signed?.data?.signedUrl ?? null,
+  };
 }
 
 /** Reminder times (earliest first), the time zone they're in, and who can lead a crew. */

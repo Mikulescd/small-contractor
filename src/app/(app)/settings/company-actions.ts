@@ -19,11 +19,19 @@ export async function saveCompanyProfile(input: CompanyProfileInput): Promise<Re
   const parsed = companyProfileSchema.safeParse(input);
   if (!parsed.success) return { error: "Check the highlighted fields." };
 
-  const { name, phone, email } = parsed.data;
+  const { name, phone, email, legalName, address, licenseNumber, warrantyUrl } = parsed.data;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("companies")
-    .update({ name, phone: phone || null, email: email || null })
+    .update({
+      name,
+      phone: phone || null,
+      email: email || null,
+      legal_name: legalName || null,
+      address: address || null,
+      license_number: licenseNumber || null,
+      warranty_url: warrantyUrl || null,
+    })
     .eq("id", membership.companyId)
     .select("id");
   if (error || !data.length) return FAILED;

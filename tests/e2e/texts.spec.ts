@@ -80,7 +80,7 @@ test("tap to text: wording, who gets it, and the leader's own button", async ({ 
   await createJobFromContact(page, "5000");
   const jobUrl = page.url();
   await expect(region(page, "Details").getByText("Owners")).toBeVisible();
-  await main(page).getByRole("link", { name: "Edit" }).click();
+  await main(page).getByRole("link", { name: "Edit", exact: true }).click();
   await field(page, "Who texts the sales rep and crew leader").selectOption({ label: "All office staff" });
   await expectFits(page);
   await page.getByRole("button", { name: "Save changes" }).click();

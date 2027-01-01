@@ -16,9 +16,11 @@ import { inviteUrl, newInviteToken } from "@/lib/team/tokens";
 import {
   changeRoleSchema,
   inviteSchema,
+  memberJobTitleSchema,
   memberPhoneSchema,
   type ChangeRoleInput,
   type InviteInput,
+  type MemberJobTitleInput,
   type MemberPhoneInput,
 } from "@/lib/validation/team";
 
@@ -232,6 +234,24 @@ export async function saveMemberPhone(membershipId: string, input: MemberPhoneIn
     const taken = await teammateConflict(me.membership.companyId, { phone: parsed.data.phone, email: "" }, membershipId);
     return { error: taken?.error ?? "Someone on your team already has this phone number." };
   }
+  if (error || !data.length) return { error: "Couldn't save. Please try again." };
+  revalidateApp();
+}
+
+/** Owners and admins set anyone's job title (the database allows nobody else). Blank removes it. */
+export async function saveMemberJobTitle(membershipId: string, input: MemberJobTitleInput): Promise<TeamActionResult> {
+  const me = await requireTeamAdmin();
+  if (!me || !z.uuid().safeParse(membershipId).success) return NOT_ALLOWED;
+  const parsed = memberJobTitleSchema.safeParse(input);
+  if (!parsed.success) return { error: "Check the job title." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("memberships")
+    .update({ job_title: parsed.data.jobTitle || null })
+    .eq("company_id", me.membership.companyId)
+    .eq("id", membershipId)
+    .select("id");
   if (error || !data.length) return { error: "Couldn't save. Please try again." };
   revalidateApp();
 }

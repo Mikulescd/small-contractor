@@ -4,14 +4,20 @@ import { isLogoPath, logoPathFor } from "@/lib/files/logo";
 
 import { companyProfileSchema } from "./company";
 
+const blank = { phone: "", email: "", legalName: "", address: "", licenseNumber: "", warrantyUrl: "" };
+
 describe("companyProfileSchema", () => {
-  it("needs a name; phone and email are optional", () => {
-    expect(companyProfileSchema.safeParse({ name: " Summit ", phone: "", email: "" }).data?.name).toBe("Summit");
-    expect(companyProfileSchema.safeParse({ name: "  ", phone: "", email: "" }).success).toBe(false);
+  it("needs a name; everything else is optional", () => {
+    expect(companyProfileSchema.safeParse({ ...blank, name: " Summit " }).data?.name).toBe("Summit");
+    expect(companyProfileSchema.safeParse({ ...blank, name: "  " }).success).toBe(false);
   });
   it("refuses a bad phone or email", () => {
-    expect(companyProfileSchema.safeParse({ name: "A", phone: "123", email: "" }).success).toBe(false);
-    expect(companyProfileSchema.safeParse({ name: "A", phone: "", email: "nope" }).success).toBe(false);
+    expect(companyProfileSchema.safeParse({ ...blank, name: "A", phone: "123" }).success).toBe(false);
+    expect(companyProfileSchema.safeParse({ ...blank, name: "A", email: "nope" }).success).toBe(false);
+  });
+  it("the warranty address must be a web address", () => {
+    expect(companyProfileSchema.safeParse({ ...blank, name: "A", warrantyUrl: "https://x.com/w" }).success).toBe(true);
+    expect(companyProfileSchema.safeParse({ ...blank, name: "A", warrantyUrl: "x.com/w" }).success).toBe(false);
   });
 });
 

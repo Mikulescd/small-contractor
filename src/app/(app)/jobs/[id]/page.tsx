@@ -5,20 +5,24 @@ import { ButtonLink } from "@/components/button-link";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { LocalTime } from "@/components/local-time";
 import { AssignPanel } from "@/components/jobs/assign-panel";
+import { ContractSummary } from "@/components/jobs/contract-summary";
 import { CrewPanel } from "@/components/jobs/crew-panel";
 import { FileUploader } from "@/components/jobs/file-uploader";
 import { JobFiles } from "@/components/jobs/job-files";
 import { NoteForm } from "@/components/jobs/note-form";
 import { StagePicker } from "@/components/jobs/stage-picker";
 import { JobSchedulePanel } from "@/components/schedule/job-schedule-panel";
-import { isStaffRole } from "@/lib/auth/roles";
+import { isAdminRole, isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { formatAddress, formatPhone, mapsUrl, telHref } from "@/lib/contacts/format";
+import { getCompanyDocDetails, getJobContract } from "@/lib/contracts/queries";
+import { missingForContract } from "@/lib/contracts/ready";
 import { listCrewPeople, listCrews } from "@/lib/crews/queries";
 import { jobTypeLabel } from "@/lib/jobs/constants";
 import { listJobFiles } from "@/lib/jobs/files";
 import { getJob, listMembers, listStages } from "@/lib/jobs/queries";
 import { formatCents } from "@/lib/money";
+import { listScopeItems } from "@/lib/scope/queries";
 import { canScheduleJobs, companyToday, getJobSchedule, getOpenedTexts, getTextWording } from "@/lib/schedule/queries";
 import { senderLabel, senderValue, textDrafts } from "@/lib/schedule/texts";
 
@@ -38,6 +42,9 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     canSchedule,
     today,
     wording,
+    { contract, scope },
+    scopeItems,
+    companyDocs,
   ] = await Promise.all([
     getJob(id),
     listStages(),
@@ -49,6 +56,9 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     canScheduleJobs(me.membership),
     companyToday(me.membership.companyId),
     getTextWording(me.membership.companyId),
+    getJobContract(me.membership.companyId, id),
+    listScopeItems(me.membership.companyId),
+    getCompanyDocDetails(me.membership.companyId),
   ]);
   const canEdit = isStaffRole(me.membership.role);
   const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
@@ -65,6 +75,19 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const contact = job.contacts;
   const property = job.properties;
   const tel = telHref(contact?.phone);
+  const rep = job.owner_user_id ? members.find((m) => m.userId === job.owner_user_id) : undefined;
+  const missing = canEdit
+    ? missingForContract({
+        customer: { name: contact?.display_name ?? null, phone: contact?.phone ?? null, email: contact?.email ?? null },
+        hasAddress: Boolean(property),
+        isInsurance: job.is_insurance,
+        insurance: { carrier: job.insurance_carrier, claimNumber: job.claim_number, deductibleCents: job.deductible_cents },
+        rep: job.owner_user_id ? { name: rep?.fullName ?? null, phone: rep?.phone ?? null, email: rep?.email ?? null } : null,
+        contract,
+        scopeCount: scope.length,
+        company: companyDocs,
+      })
+    : [];
 
   // Nothing to text about once the work is over or the job is lost.
   const ahead = job.job_stages?.system_key === "lost" ? [] : schedule.visits.filter((v) => v.endDate >= today);
@@ -196,6 +219,23 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             </dl>
           </Section>
         ) : null}
+
+        <Section title="Contract details">
+          <ContractSummary
+            jobId={id}
+            contactId={contact?.id ?? null}
+            isInsurance={job.is_insurance}
+            contract={contract}
+            scope={scope}
+            items={scopeItems}
+            deductibleCents={job.deductible_cents}
+            upgradesCents={job.upgrades_cents}
+            seesMoney={seesValue}
+            canEdit={canEdit}
+            isAdmin={isAdminRole(me.membership.role)}
+            missing={missing}
+          />
+        </Section>
 
         <Section title="Crews">
           <CrewPanel jobId={id} crews={jobCrews} assignedCrewIds={assignedCrewIds} canEdit={canEdit} />

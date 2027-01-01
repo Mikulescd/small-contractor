@@ -7,11 +7,12 @@ import { changeMemberRole, removeMember, sendPasswordReset } from "@/app/(app)/t
 import { AgreementPanel, type RepAgreement } from "@/components/agreements/agreement-actions";
 import { FormMessage } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { assignableRoles, canManageMember, ROLE_LABELS } from "@/lib/auth/roles";
+import { assignableRoles, canManageMember, isAdminRole, ROLE_LABELS } from "@/lib/auth/roles";
 import type { UserRole } from "@/lib/auth/types";
 import type { SalesTier } from "@/lib/sales/queries";
 import type { TeamMember } from "@/lib/team/queries";
 
+import { MemberJobTitle } from "./member-job-title";
 import { MemberPhone } from "./member-phone";
 import { TierSelect } from "./tier-select";
 
@@ -135,6 +136,7 @@ function MemberRow({
             {name}
             {isSelf ? <span className="font-normal text-muted-foreground"> (you)</span> : null}
           </p>
+          {member.jobTitle ? <p className="text-sm break-words">{member.jobTitle}</p> : null}
           {member.fullName && member.email ? (
             <p className="text-sm break-all text-muted-foreground">{member.email}</p>
           ) : null}
@@ -142,6 +144,7 @@ function MemberRow({
         {manageable ? null : <span className="shrink-0 text-sm text-muted-foreground">{ROLE_LABELS[member.role]}</span>}
       </div>
       <MemberPhone membershipId={member.id} name={name} phone={member.phone} canEdit={isSelf || manageable} />
+      {isAdminRole(myRole) ? <MemberJobTitle membershipId={member.id} name={name} jobTitle={member.jobTitle} /> : null}
       {manageable ? (
         <div className="grid grid-cols-[1fr_auto] gap-2">
           <select

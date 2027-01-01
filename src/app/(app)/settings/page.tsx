@@ -11,6 +11,7 @@ import { PermissionSwitch } from "@/components/settings/permission-switch";
 import { PhoneNoticeKinds } from "@/components/settings/phone-notice-kinds";
 import { RepsSeeTierSwitch } from "@/components/settings/reps-see-tier-switch";
 import { SalesTiers } from "@/components/settings/sales-tiers";
+import { ScopeList } from "@/components/settings/scope-list";
 import { SettingsMenu } from "@/components/settings/settings-menu";
 import { TextWording } from "@/components/settings/text-wording";
 import { TrainingLinkForm } from "@/components/settings/training-link-form";
@@ -28,6 +29,7 @@ import { requireMembership } from "@/lib/auth/session";
 import type { UserRole } from "@/lib/auth/types";
 import { listCrews, listCrewWorkers } from "@/lib/crews/queries";
 import { listSalesTiers, repsSeeTier, repTiers } from "@/lib/sales/queries";
+import { listScopeItems } from "@/lib/scope/queries";
 import { companyToday, getTextWording } from "@/lib/schedule/queries";
 import {
   getCompanyProfile,
@@ -87,10 +89,18 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Settings" back={{ href: "/more", label: "More" }} />
       <div className="grid gap-4 p-4 md:max-w-4xl md:p-8">
-        <SettingsMenu title="Company profile" description="Name, phone, email and logo">
+        <SettingsMenu title="Company profile" description="Name, contact details, logo and details for documents">
           <CompanyLogo companyId={membership.companyId} url={company.logoUrl} />
           <CompanyProfileForm
-            profile={{ name: company.name, phone: company.phone ?? "", email: company.email ?? "" }}
+            profile={{
+              name: company.name,
+              phone: company.phone ?? "",
+              email: company.email ?? "",
+              legalName: company.legalName ?? "",
+              address: company.address ?? "",
+              licenseNumber: company.licenseNumber ?? "",
+              warrantyUrl: company.warrantyUrl ?? "",
+            }}
           />
         </SettingsMenu>
         <SettingsMenu title="User permissions" description="What each role can see and do">
@@ -192,7 +202,7 @@ export default async function SettingsPage() {
 /** Only for people who manage sales settings (RLS gives others nothing). */
 /** `canEditNotices`: owners and admins change which notices go to phones (the setting is the company's). */
 async function SalesMenu({ companyId, canEditNotices }: { companyId: string; canEditNotices: boolean }) {
-  const [tiers, tierByUser, team, seeTier, template, linkDays, today, pushKinds] = await Promise.all([
+  const [tiers, tierByUser, team, seeTier, template, linkDays, today, pushKinds, scopeItems] = await Promise.all([
     listSalesTiers(companyId),
     repTiers(companyId),
     listTeam(companyId),
@@ -201,6 +211,7 @@ async function SalesMenu({ companyId, canEditNotices }: { companyId: string; can
     getLinkDays(companyId),
     companyToday(companyId),
     getPushKinds(companyId),
+    listScopeItems(companyId),
   ]);
   const reps: Record<string, string[]> = {};
   for (const m of team) {
@@ -208,7 +219,7 @@ async function SalesMenu({ companyId, canEditNotices }: { companyId: string; can
     if (tierId) (reps[tierId] ??= []).push(m.fullName ?? m.email ?? "Unnamed member");
   }
   return (
-    <SettingsMenu title="Sales settings" description="Sales rep tiers, commission rates and agreements">
+    <SettingsMenu title="Sales settings" description="Sales rep tiers, commission rates, agreements and the scope list">
       <p className="text-sm text-muted-foreground">
         Each tier has a commission rate, and each sales rep has one tier. Choose a rep&apos;s tier on the Team page or
         when inviting them. Owners choose who else can manage this, in User permissions.
@@ -258,6 +269,18 @@ async function SalesMenu({ companyId, canEditNotices }: { companyId: string; can
           </p>
         </div>
         <LinkDaysSelect days={linkDays} />
+      </section>
+      <section aria-labelledby="scope-list-heading" className="grid gap-2 border-t pt-4">
+        <div className="grid gap-1">
+          <h3 id="scope-list-heading" className="font-semibold">
+            Scope list
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            The work a rep can pick on a job&apos;s contract details. Each item can offer choices, ask for a number and
+            ask for a short text.
+          </p>
+        </div>
+        <ScopeList items={scopeItems} />
       </section>
       <section aria-labelledby="sales-phone-notices-heading" className="grid gap-2 border-t pt-4">
         <div className="grid gap-1">

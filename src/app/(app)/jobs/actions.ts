@@ -6,6 +6,7 @@ import { isStaffRole } from "@/lib/auth/roles";
 import { requireMembership } from "@/lib/auth/session";
 import { FILE_BUCKET } from "@/lib/files/rules";
 import { defaultJobTitle } from "@/lib/jobs/constants";
+import { setJobMoney } from "@/lib/jobs/money";
 import { listMembers } from "@/lib/jobs/queries";
 import { parseMoneyToCents } from "@/lib/money";
 import { revalidateApp } from "@/lib/revalidate";
@@ -68,13 +69,7 @@ async function jobColumns(input: JobInput, companyId: string) {
 /** Saves the job's estimated value, kept in job_values (migration 0029); an empty one is removed. */
 async function saveJobValue(supabase: Awaited<ReturnType<typeof createClient>>, companyId: string, jobId: string, input: JobInput) {
   const cents = parseMoneyToCents(input.estimatedValue) ?? null;
-  const { error } =
-    cents === null
-      ? await supabase.from("job_values").delete().eq("company_id", companyId).eq("job_id", jobId)
-      : await supabase
-          .from("job_values")
-          .upsert({ job_id: jobId, company_id: companyId, estimated_value_cents: cents }, { onConflict: "job_id" });
-  return error;
+  return setJobMoney(supabase, companyId, jobId, { estimated_value_cents: cents });
 }
 
 export async function createJob(input: JobInput): Promise<ActionResult> {

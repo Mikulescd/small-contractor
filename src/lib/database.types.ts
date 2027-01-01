@@ -103,14 +103,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "created_at": string,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"logo_path": string | null,"name": string,"phone": string | null,"push_kinds": (string)[],"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"worker_leaders_allowed": boolean
+                    "address": string | null,"created_at": string,"crew_text": string | null,"email": string | null,"id": string,"leader_text": string | null,"legal_name": string | null,"license_number": string | null,"logo_path": string | null,"name": string,"phone": string | null,"push_kinds": (string)[],"settings": NonNullable<Json>,"time_zone": string | null,"updated_at": string,"warranty_url": string | null,"worker_leaders_allowed": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name": string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
+                    "address"?: string | null,"created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"legal_name"?: string | null,"license_number"?: string | null,"logo_path"?: string | null,"name": string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"warranty_url"?: string | null,"worker_leaders_allowed"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"worker_leaders_allowed"?: boolean
+                    "address"?: string | null,"created_at"?: string,"crew_text"?: string | null,"email"?: string | null,"id"?: string,"leader_text"?: string | null,"legal_name"?: string | null,"license_number"?: string | null,"logo_path"?: string | null,"name"?: string,"phone"?: string | null,"push_kinds"?: (string)[],"settings"?: NonNullable<Json>,"time_zone"?: string | null,"updated_at"?: string,"warranty_url"?: string | null,"worker_leaders_allowed"?: boolean
                   }
                   Relationships: [
                     
@@ -427,6 +427,32 @@ isOneToOne: false
       referencedColumns: ["company_id","user_id"]
     }
                   ]
+                },"job_contracts": {
+                  Row: {
+                    "company_id": string,"created_at": string,"deductible_timing": string | null,"estimated_completion": string | null,"estimated_start": string | null,"exclusions": string | null,"job_id": string,"notes": string | null,"owner2_email": string | null,"owner2_name": string | null,"owner2_phone": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"deductible_timing"?: string | null,"estimated_completion"?: string | null,"estimated_start"?: string | null,"exclusions"?: string | null,"job_id": string,"notes"?: string | null,"owner2_email"?: string | null,"owner2_name"?: string | null,"owner2_phone"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"deductible_timing"?: string | null,"estimated_completion"?: string | null,"estimated_start"?: string | null,"exclusions"?: string | null,"job_id"?: string,"notes"?: string | null,"owner2_email"?: string | null,"owner2_name"?: string | null,"owner2_phone"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "job_contracts_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "job_contracts_job_id_company_id_fkey"
+      columns: ["job_id","company_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
                 },"job_crews": {
                   Row: {
                     "company_id": string,"created_at": string,"crew_id": string,"job_id": string
@@ -517,6 +543,38 @@ isOneToOne: false
       referencedColumns: ["id","company_id"]
     }
                   ]
+                },"job_scope": {
+                  Row: {
+                    "amount": number | null,"choice": string | null,"company_id": string,"created_at": string,"detail": string | null,"item_id": string,"job_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount"?: number | null,"choice"?: string | null,"company_id": string,"created_at"?: string,"detail"?: string | null,"item_id": string,"job_id": string
+                  }
+                  Update: {
+                    "amount"?: number | null,"choice"?: string | null,"company_id"?: string,"created_at"?: string,"detail"?: string | null,"item_id"?: string,"job_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "job_scope_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "job_scope_item_id_company_id_fkey"
+      columns: ["item_id","company_id"]
+isOneToOne: false
+      referencedRelation: "scope_items"
+      referencedColumns: ["id","company_id"]
+    },{
+      foreignKeyName: "job_scope_job_id_company_id_fkey"
+      columns: ["job_id","company_id"]
+isOneToOne: false
+      referencedRelation: "jobs"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
                 },"job_stages": {
                   Row: {
                     "color": string | null,"company_id": string,"created_at": string,"id": string,"is_archived": boolean,"name": string,"position": number,"system_key": string | null,"updated_at": string
@@ -539,14 +597,14 @@ isOneToOne: false
                   ]
                 },"job_values": {
                   Row: {
-                    "company_id": string,"created_at": string,"estimated_value_cents": number,"job_id": string,"updated_at": string
+                    "company_id": string,"created_at": string,"estimated_value_cents": number | null,"job_id": string,"updated_at": string,"upgrades_cents": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"estimated_value_cents": number,"job_id": string,"updated_at"?: string
+                    "company_id": string,"created_at"?: string,"estimated_value_cents"?: number | null,"job_id": string,"updated_at"?: string,"upgrades_cents"?: number | null
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"estimated_value_cents"?: number,"job_id"?: string,"updated_at"?: string
+                    "company_id"?: string,"created_at"?: string,"estimated_value_cents"?: number | null,"job_id"?: string,"updated_at"?: string,"upgrades_cents"?: number | null
                   }
                   Relationships: [
                     {
@@ -647,14 +705,14 @@ isOneToOne: false
                   ]
                 },"memberships": {
                   Row: {
-                    "company_id": string,"created_at": string,"email": string | null,"full_name": string | null,"id": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string,"user_id": string
+                    "company_id": string,"created_at": string,"email": string | null,"full_name": string | null,"id": string,"job_title": string | null,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"user_id": string
+                    "company_id": string,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id"?: string,"job_title"?: string | null,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"user_id"?: string
+                    "company_id"?: string,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"id"?: string,"job_title"?: string | null,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -847,6 +905,26 @@ isOneToOne: true
                   Relationships: [
                     {
       foreignKeyName: "sales_tiers_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"scope_items": {
+                  Row: {
+                    "choices": (string)[],"company_id": string,"created_at": string,"id": string,"name": string,"number_label": string | null,"position": number,"retired_at": string | null,"section": string,"text_label": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "choices"?: (string)[],"company_id": string,"created_at"?: string,"id"?: string,"name": string,"number_label"?: string | null,"position"?: number,"retired_at"?: string | null,"section": string,"text_label"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "choices"?: (string)[],"company_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"number_label"?: string | null,"position"?: number,"retired_at"?: string | null,"section"?: string,"text_label"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scope_items_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: false
       referencedRelation: "companies"
@@ -1115,6 +1193,9 @@ isOneToOne: false
                            },
 "save_integration_credentials":
 { Args: { "p_company_id": string,"p_config": Json,"p_provider": string,"p_secret"?: string }; Returns: undefined
+                           },
+"scope_choices_ok":
+{ Args: { "p_choices": (string)[] }; Returns: boolean
                            },
 "seed_default_job_stages":
 { Args: { "p_company_id": string }; Returns: undefined

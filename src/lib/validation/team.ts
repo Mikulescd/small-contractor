@@ -24,3 +24,9 @@ export type ChangeRoleInput = z.infer<typeof changeRoleSchema>;
 /** Blank removes the number. */
 export const memberPhoneSchema = z.object({ phone });
 export type MemberPhoneInput = z.infer<typeof memberPhoneSchema>;
+
+/** Blank removes the title. */
+export const memberJobTitleSchema = z.object({
+  jobTitle: z.string().trim().max(100, "Job title is too long"),
+});
+export type MemberJobTitleInput = z.infer<typeof memberJobTitleSchema>;

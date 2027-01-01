@@ -29,6 +29,7 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfileInput }
         error={errors.name?.message}
         {...form.register("name")}
       />
+      <p className="-mt-2 text-sm text-muted-foreground">The name your team sees in the app.</p>
       <FormField
         id="phone"
         label="Company phone"
@@ -45,6 +46,38 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfileInput }
         error={errors.email?.message}
         {...form.register("email")}
       />
+      <fieldset className="grid gap-4 border-t pt-4">
+        <legend className="pt-4 font-semibold">For contracts and documents</legend>
+        <FormField
+          id="legalName"
+          label="Legal name"
+          placeholder="Leave blank to use the company name"
+          error={errors.legalName?.message}
+          {...form.register("legalName")}
+        />
+        <FormField
+          id="address"
+          label="Company address"
+          autoComplete="street-address"
+          error={errors.address?.message}
+          {...form.register("address")}
+        />
+        <FormField
+          id="licenseNumber"
+          label="License number"
+          error={errors.licenseNumber?.message}
+          {...form.register("licenseNumber")}
+        />
+        <FormField
+          id="warrantyUrl"
+          label="Warranty web address"
+          type="url"
+          inputMode="url"
+          placeholder="https://"
+          error={errors.warrantyUrl?.message}
+          {...form.register("warrantyUrl")}
+        />
+      </fieldset>
       {result ? <FormMessage tone={result.tone}>{result.text}</FormMessage> : null}
       <Button type="submit" size="touch" disabled={isSubmitting}>
         {isSubmitting ? "Saving…" : "Save company profile"}
