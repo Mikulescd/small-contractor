@@ -24,7 +24,14 @@ type Props = {
 /** A typed name drawn in the signature font, as a PNG the same shape as a drawn one. */
 async function typedPng(text: string, kind: BoxKind): Promise<string> {
   const family = signatureFont.style.fontFamily;
-  await document.fonts.load(`700 80px ${family}`);
+  // Load only the signature font itself: its backup face uses a font most phones don't have, and
+  // asking for both fails there. If it still can't load, write the name anyway.
+  const primary = family.split(",")[0]!.trim();
+  try {
+    await Promise.race([document.fonts.load(`700 80px ${primary}`), new Promise((done) => setTimeout(done, 3000))]);
+  } catch {
+    // Drawn in whichever font the browser has.
+  }
   const canvas = document.createElement("canvas");
   canvas.width = 600;
   canvas.height = 200;

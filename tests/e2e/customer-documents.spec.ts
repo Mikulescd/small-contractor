@@ -122,6 +122,10 @@ test("a customer signs a contract by link, then the rep and the company, and the
   const signUrl = message.match(/https?:\/\/\S+\/sign\/contract\/\S+/)![0];
   const ctx = await browser.newContext();
   const owner = await ctx.newPage();
+  // Phones without the signature font's backup font fail to load it; typing must still work.
+  await owner.addInitScript(() => {
+    document.fonts.load = () => Promise.reject(new Error("font load failed"));
+  });
   await owner.goto(signUrl);
   await expect(owner.getByRole("heading", { name: "Roofing Contract" })).toBeVisible();
   await expect(main(owner).locator('[aria-busy="false"]')).toHaveCount(1);
