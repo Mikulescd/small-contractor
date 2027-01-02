@@ -126,12 +126,35 @@ test("a customer signs a contract by link, then the rep and the company, and the
   await expect(owner.getByRole("heading", { name: "Roofing Contract" })).toBeVisible();
   await expect(main(owner).locator('[aria-busy="false"]')).toHaveCount(1);
   await expect(field(owner, "Printed name")).toHaveValue("Hal Owner");
-  await draw(owner, /Signature box/);
+  // Each box is signed on its own: Next goes to the first empty box from the top.
+  await expect(main(owner).getByText("0 of 2 boxes signed")).toBeVisible();
+  await main(owner).getByRole("button", { name: "Next: initials on page 1" }).click();
+  const panel = owner.getByRole("dialog", { name: "Initials 1 of 2, page 1" });
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByText("Draw your initials first.")).toBeVisible();
+  await draw(owner, /Initials pad/);
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel).toBeHidden();
+  await expect(main(owner).getByText("1 of 2 boxes signed")).toBeVisible();
+  const initialsBox = main(owner).getByRole("button", { name: "Initials 1 of 2, page 1, signed. Tap to sign again" });
+  await expect(initialsBox.locator("img")).toBeVisible();
+  // Typed instead of drawn, in a signature style.
+  await main(owner).getByRole("button", { name: "Next: signature on page 1" }).click();
+  const sigPanel = owner.getByRole("dialog", { name: "Signature 2 of 2, page 1" });
+  await sigPanel.getByRole("button", { name: "Type" }).click();
+  await expect(sigPanel.getByLabel("Your name")).toHaveValue("Hal Owner");
+  await sigPanel.getByRole("button", { name: "Apply" }).click();
+  await expect(main(owner).getByText("2 of 2 boxes signed")).toBeVisible();
+  // Tapping a signed box opens it again; Cancel keeps the signature.
+  await initialsBox.click();
+  await owner.getByRole("dialog", { name: "Initials 1 of 2, page 1" }).getByRole("button", { name: "Cancel" }).click();
+  await expect(initialsBox).toBeVisible();
+  expect(await fitsPhone(owner)).toBe(true);
+  await main(owner).getByRole("button", { name: "Finish and sign" }).click();
+  await expect(main(owner).getByText("Check the box to agree to sign electronically.")).toBeVisible();
   await main(owner).getByRole("checkbox").check();
-  await main(owner).getByRole("button", { name: "Sign", exact: true }).click();
-  await expect(main(owner).getByText("Add initials in the initials box first.")).toBeVisible();
-  await draw(owner, /Initials box/);
-  await main(owner).getByRole("button", { name: "Sign", exact: true }).click();
+  await main(owner).getByRole("button", { name: "Finish and sign" }).click();
   await expect(main(owner).getByText(/Thank you. Your signature is saved/)).toBeVisible();
   await owner.reload();
   await expect(owner.getByRole("heading", { name: "You've already signed" })).toBeVisible();

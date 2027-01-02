@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { PDFDocument } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { canonicalJson, fillDocument, finishDocument, nextSigner } from "./document-pdf";
@@ -44,6 +44,31 @@ describe("fillDocument", () => {
       record: { heading: "Signing record", lines: ["Signed"] },
     });
     expect((await PDFDocument.load(done)).getPageCount()).toBe(2);
+  });
+
+  it("stamps each owner box's own picture, and the signer's one picture where a box has none", async () => {
+    const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    const values = contractSampleValues("2027-03-05", company, []);
+    const boxes = [box({ id: "s1", key: "owner1_signature" }), box({ id: "s2", key: "owner1_signature", y: 0.5 })];
+    const filled = await fillDocument([{ bytes: await pdf(1), fields: boxes }], values);
+    const images = async (marks: Record<string, string>) => {
+      const done = await finishDocument({
+        filled: filled.pdf,
+        fields: filled.fields,
+        values,
+        signatures: { owner1: png },
+        initials: {},
+        marks,
+        record: { heading: "Signing record", lines: [] },
+      });
+      const page = (await PDFDocument.load(done)).getPage(0);
+      // Distinct pictures drawn on the page (each draw gets its own name).
+      const xobjects = page.node.Resources()?.lookup(PDFName.of("XObject"), PDFDict);
+      return new Set(xobjects?.values().map(String)).size;
+    };
+    expect(await images({})).toBe(1);
+    expect(await images({ "0-s2": png })).toBe(2);
+    expect(await images({ "0-s1": png, "0-s2": png })).toBe(2);
   });
 });
 

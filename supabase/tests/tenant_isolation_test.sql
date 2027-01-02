@@ -74,11 +74,17 @@ select ('f8000000-0000-4000-a000-00000000000' || s)::uuid, ('f0000000-0000-4000-
 from unnest(array['a', 'b']) s;
 insert into customer_document_parts (document_id, company_id, template_id, position, name, template_sha256)
 select d.id, d.company_id, t.id, 1, t.name, t.file_sha256
-from customer_documents d join contract_templates t on t.company_id = d.company_id;
+from customer_documents d join contract_templates t on t.company_id = d.company_id
+where d.company_id in ('f0000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000b');
 insert into customer_document_signatures (company_id, document_id, signer, name, signature, method)
-select company_id, id, 'owner1', 'Owner', 'data:image/png;base64,AA==', 'in_person' from customer_documents;
+select company_id, id, 'owner1', 'Owner', 'data:image/png;base64,AA==', 'in_person' from customer_documents
+where company_id in ('f0000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000b');
+insert into customer_document_marks (company_id, document_id, signer, field_id, kind, image, placed_at)
+select company_id, id, 'owner1', 'box', 'signature', 'data:image/png;base64,AA==', now() from customer_documents
+where company_id in ('f0000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000b');
 insert into customer_document_links (company_id, document_id, purpose, signer, method, token_hash, pdf_url, expires_at)
-select company_id, id, 'sign', 'owner1', 'text', repeat(right(id::text, 1), 64), 'https://x', now() + interval '1 day' from customer_documents;
+select company_id, id, 'sign', 'owner1', 'text', repeat(right(id::text, 1), 64), 'https://x', now() + interval '1 day' from customer_documents
+where company_id in ('f0000000-0000-4000-a000-00000000000a', 'f0000000-0000-4000-a000-00000000000b');
 insert into job_assignments (job_id, user_id, company_id) values
   ('fe000000-0000-4000-a000-00000000000a', 'fa000000-0000-4000-a000-000000000002', 'f0000000-0000-4000-a000-00000000000a'),
   ('fe000000-0000-4000-a000-00000000000b', 'fb000000-0000-4000-a000-000000000002', 'f0000000-0000-4000-a000-00000000000b');

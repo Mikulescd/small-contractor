@@ -69,7 +69,7 @@ async function SignByLink({ params }: { params: PageProps<"/sign/contract/[token
         <p className="text-sm text-muted-foreground">{link.company_name}</p>
         <h1 className="text-xl font-semibold">{link.title}</h1>
         <p className="text-sm text-muted-foreground">
-          Read the whole contract, then sign at the bottom. Your boxes are highlighted.
+          Read the whole contract. Each box that&apos;s yours is highlighted; tap it to sign.
         </p>
       </div>
       <SignContract

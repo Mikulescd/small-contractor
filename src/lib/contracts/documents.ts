@@ -266,17 +266,31 @@ export async function getCustomerDocument(companyId: string, id: string): Promis
 /** The signatures and initials images, for stamping the finished PDF (staff only, through RLS). */
 export async function documentSignatureImages(companyId: string, documentId: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("customer_document_signatures")
-    .select("signer, signature, initials")
-    .eq("company_id", companyId)
-    .eq("document_id", documentId);
-  if (error) throw new Error(`Could not load the signatures: ${error.message}`);
+  const [{ data, error }, { data: rows, error: marksError }] = await Promise.all([
+    supabase
+      .from("customer_document_signatures")
+      .select("signer, signature, initials")
+      .eq("company_id", companyId)
+      .eq("document_id", documentId),
+    supabase
+      .from("customer_document_marks")
+      .select("signer, field_id, kind, image, placed_at")
+      .eq("company_id", companyId)
+      .eq("document_id", documentId)
+      .order("placed_at"),
+  ]);
+  if (error || marksError) throw new Error(`Could not load the signatures: ${(error ?? marksError)?.message}`);
+  // Each owner box's own picture (documents signed before 0036 have none and use the one picture).
+  const marks: Record<string, string> = {};
+  const placed = rows.map((m) => {
+    marks[m.field_id] = m.image;
+    return { signer: m.signer as ContractSigner, field: m.field_id, kind: m.kind as "signature" | "initials", placedAt: m.placed_at };
+  });
   const signatures: Partial<Record<ContractSigner, string>> = {};
   const initials: Partial<Record<ContractSigner, string>> = {};
   for (const s of data) {
     signatures[s.signer as ContractSigner] = s.signature;
     if (s.initials) initials[s.signer as ContractSigner] = s.initials;
   }
-  return { signatures, initials };
+  return { signatures, initials, marks, placed };
 }

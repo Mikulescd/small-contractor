@@ -377,6 +377,32 @@ isOneToOne: false
       referencedColumns: ["id","company_id"]
     }
                   ]
+                },"customer_document_marks": {
+                  Row: {
+                    "company_id": string,"document_id": string,"field_id": string,"id": string,"image": string,"kind": string,"placed_at": string,"signer": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"document_id": string,"field_id": string,"id"?: string,"image": string,"kind": string,"placed_at": string,"signer": string
+                  }
+                  Update: {
+                    "company_id"?: string,"document_id"?: string,"field_id"?: string,"id"?: string,"image"?: string,"kind"?: string,"placed_at"?: string,"signer"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_document_marks_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_document_marks_document_id_company_id_fkey"
+      columns: ["document_id","company_id"]
+isOneToOne: false
+      referencedRelation: "customer_documents"
+      referencedColumns: ["id","company_id"]
+    }
+                  ]
                 },"customer_document_parts": {
                   Row: {
                     "company_id": string,"document_id": string,"name": string,"position": number,"template_id": string,"template_sha256": string
@@ -1300,6 +1326,9 @@ isOneToOne: false
 "customer_document_record":
 { Args: { "p_d": Omit<Database["public"]['Tables']["customer_documents"]['Row'], Database["public"]['Tables']["customer_documents"]['ComputedFields']>,"p_device": string,"p_initials": string,"p_ip": string,"p_method": string,"p_name": string,"p_signature": string,"p_signer": string,"p_title": string,"p_user_id": string }; Returns: undefined
                            },
+"customer_document_record_marks":
+{ Args: { "p_d": Omit<Database["public"]['Tables']["customer_documents"]['Row'], Database["public"]['Tables']["customer_documents"]['ComputedFields']>,"p_marks": Json,"p_signer": string }; Returns: undefined
+                           },
 "customer_link_lookup":
 { Args: { "p_token": string }; Returns: {
               "company_id": string,
@@ -1467,10 +1496,10 @@ isOneToOne: false
 { Args: { "p_device"?: string,"p_document_id": string,"p_initials": string,"p_ip"?: string,"p_name": string,"p_signature": string }; Returns: undefined
                            },
 "sign_customer_document_by_link":
-{ Args: { "p_device"?: string,"p_initials": string,"p_ip"?: string,"p_name": string,"p_signature": string,"p_token": string }; Returns: undefined
+{ Args: { "p_device"?: string,"p_initials": string,"p_ip"?: string,"p_marks": Json,"p_name": string,"p_signature": string,"p_token": string }; Returns: undefined
                            },
 "sign_customer_document_in_person":
-{ Args: { "p_device"?: string,"p_document_id": string,"p_initials": string,"p_ip"?: string,"p_name": string,"p_signature": string,"p_signer": string }; Returns: undefined
+{ Args: { "p_device"?: string,"p_document_id": string,"p_initials": string,"p_ip"?: string,"p_marks": Json,"p_name": string,"p_signature": string,"p_signer": string }; Returns: undefined
                            },
 "start_rep_agreement":
 { Args: { "p_company_id": string,"p_effective_date": string,"p_tier_id": string,"p_user_id": string }; Returns: string

@@ -13,6 +13,8 @@ export type ContractStampInput = {
   /** PNG data URLs of each signer's signature and initials. */
   signatures: Partial<Record<ContractSigner, string>>;
   initials: Partial<Record<ContractSigner, string>>;
+  /** PNG data URLs for single boxes by field id (owners sign each box); these win over the signer's one picture. */
+  marks?: Record<string, string>;
   /** For a preview: names (and initials) written in slanted type where there's no image. */
   sampleText?: { signatures: Partial<Record<ContractSigner, string>>; initials: Partial<Record<ContractSigner, string>> };
   /** A last page saying who signed, when and how. */
@@ -61,6 +63,8 @@ export async function stampContract(input: ContractStampInput): Promise<Uint8Arr
   };
   const signatureImages = await embed(input.signatures);
   const initialImages = await embed(input.initials);
+  const markImages = new Map<string, Awaited<ReturnType<PDFDocument["embedPng"]>>>();
+  for (const [id, url] of Object.entries(input.marks ?? {})) markImages.set(id, await doc.embedPng(pngBytes(url)));
 
   for (const f of input.fields) {
     const page = pages[f.page];
@@ -72,7 +76,7 @@ export async function stampContract(input: ContractStampInput): Promise<Uint8Arr
       if (!signer) continue;
       // Nobody signs for a second owner the job doesn't have.
       if (signer === "owner2" && !input.values.owner2) continue;
-      const image = (kind === "signature" ? signatureImages : initialImages).get(signer);
+      const image = markImages.get(f.id) ?? (kind === "signature" ? signatureImages : initialImages).get(signer);
       if (image) {
         const scale = Math.min(r.w / image.width, r.h / image.height);
         const w = image.width * scale;

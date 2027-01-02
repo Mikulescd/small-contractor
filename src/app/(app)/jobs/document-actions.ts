@@ -19,7 +19,13 @@ import { companyTimeZone } from "@/lib/schedule/queries";
 import { getLinkDays } from "@/lib/agreements/queries";
 import { hasPermission } from "@/lib/settings/queries";
 import { createClient } from "@/lib/supabase/server";
-import { contractSignSchema, type ContractSignInput } from "@/lib/validation/contract-sign";
+import {
+  contractSignSchema,
+  marksCoverBoxes,
+  ownerSignSchema,
+  type ContractSignInput,
+  type OwnerSignInput,
+} from "@/lib/validation/contract-sign";
 
 type Result = { error: string } | undefined;
 
@@ -122,14 +128,16 @@ function checkInput(input: ContractSignInput, needsInitials: boolean): { error: 
 
 const hasInitialsBox = (fields: { key: string }[], signer: ContractSigner) => fields.some((f) => f.key === `${signer}_initials`);
 
-/** An owner signs on this phone. */
-export async function signDocumentInPerson(documentId: string, signer: "owner1" | "owner2", input: ContractSignInput): Promise<Result> {
+/** An owner signs on this phone, each of their boxes separately. */
+export async function signDocumentInPerson(documentId: string, signer: "owner1" | "owner2", input: OwnerSignInput): Promise<Result> {
   const me = await staff();
   if (!me || !isId(documentId) || (signer !== "owner1" && signer !== "owner2")) return NOT_ALLOWED;
   const doc = await getCustomerDocument(me.membership.companyId, documentId);
   if (!doc) return GONE;
-  const checked = checkInput(input, hasInitialsBox(doc.fields, signer));
-  if ("error" in checked) return checked;
+  const parsed = ownerSignSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the signatures and name." };
+  const checked = parsed.data;
+  if (!marksCoverBoxes(doc.fields, signer, checked.marks)) return { error: "Sign every box that's yours first." };
   const where = await signerDetails();
   const supabase = await createClient();
   const { error } = await supabase.rpc("sign_customer_document_in_person", {
@@ -138,6 +146,7 @@ export async function signDocumentInPerson(documentId: string, signer: "owner1" 
     p_name: checked.name,
     p_signature: checked.signature,
     p_initials: checked.initials ?? null,
+    p_marks: checked.marks,
     p_ip: where.ip,
     p_device: where.device,
   } as never);
@@ -215,6 +224,12 @@ export async function signDocumentForCompany(documentId: string, input: Contract
     new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeStyle: "long", timeZone: zone }).format(new Date(iso));
   const line = (label: string, name: string, at: string, how: string, ip: string | null | undefined, device: string | null | undefined) =>
     `${label} signed as "${name}" on ${when(at)}, ${how}. Address: ${ip ?? "unknown"}. Device: ${device ?? "unknown"}.`;
+  // Owners sign each box on its own; the time is the signer's phone clock.
+  const pageOf = new Map(doc.fields.map((f) => [f.id, f.page + 1]));
+  const boxLines = (signer: ContractSigner) =>
+    images.placed
+      .filter((m) => m.signer === signer)
+      .map((m) => `   ${m.kind === "initials" ? "Initials" : "Signature"} on page ${pageOf.get(m.field) ?? "?"}, placed ${when(m.placedAt)}.`);
   const record = {
     heading: "Signing record",
     lines: [
@@ -224,9 +239,10 @@ export async function signDocumentForCompany(documentId: string, input: Contract
       `Property: ${doc.details.propertyAddress ?? "Unknown"}`,
       doc.contractDate ? `Contract date: ${doc.contractDate}. Last day to cancel: ${doc.cancelBy ?? "unknown"}.` : "",
       "",
-      ...doc.signatures.map((s) =>
+      ...doc.signatures.flatMap((s) => [
         line(CONTRACT_SIGNER_LABELS[s.signer], s.name, s.signedAt, METHOD_WORDS[s.method], s.ip, s.device),
-      ),
+        ...boxLines(s.signer),
+      ]),
       line(CONTRACT_SIGNER_LABELS.company, `${checked.name}${title ? `, ${title}` : ""}`, now.toISOString(), METHOD_WORDS.app, where.ip, where.device),
       "",
       "Every signer agreed to sign electronically, and that their electronic signature counts the same as a handwritten one.",
@@ -244,6 +260,7 @@ export async function signDocumentForCompany(documentId: string, input: Contract
       values,
       signatures: { ...images.signatures, company: checked.signature },
       initials: { ...images.initials, ...(checked.initials ? { company: checked.initials } : {}) },
+      marks: images.marks,
       record,
     });
   } catch (e) {

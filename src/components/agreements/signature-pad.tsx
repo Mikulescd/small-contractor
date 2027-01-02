@@ -8,10 +8,12 @@ type Props = {
   label: string;
   /** Called with a PNG data URL after each stroke, or null when cleared. */
   onChange: (dataUrl: string | null) => void;
+  /** The clear button's words. */
+  clearLabel?: string;
 };
 
 /** Sign with a finger, stylus or mouse. Draws in black on a transparent background. */
-export function SignaturePad({ label, onChange }: Props) {
+export function SignaturePad({ label, onChange, clearLabel = "Clear signature" }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const drawn = useRef(false);
@@ -84,7 +86,7 @@ export function SignaturePad({ label, onChange }: Props) {
         onPointerCancel={up}
       />
       <Button type="button" variant="outline" size="touch" onClick={clear}>
-        Clear signature
+        {clearLabel}
       </Button>
     </div>
   );

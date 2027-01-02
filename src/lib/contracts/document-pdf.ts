@@ -49,6 +49,8 @@ export async function finishDocument(input: {
   values: ContractValues;
   signatures: Partial<Record<ContractSigner, string>>;
   initials: Partial<Record<ContractSigner, string>>;
+  /** Each owner box's own picture, by field id. */
+  marks?: Record<string, string>;
   record: { heading: string; lines: string[] };
 }): Promise<Uint8Array> {
   return stampContract({
@@ -57,6 +59,7 @@ export async function finishDocument(input: {
     values: input.values,
     signatures: input.signatures,
     initials: input.initials,
+    marks: input.marks,
     record: input.record,
   });
 }

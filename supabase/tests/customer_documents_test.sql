@@ -3,7 +3,7 @@
 -- Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(42);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role)
 select ('c9350000-0000-4000-a000-00000000000' || n)::uuid, 'doc-' || n || '@test.local', now(), 'authenticated', 'authenticated'
@@ -41,6 +41,11 @@ $$;
 grant execute on function pg_temp.make(text) to authenticated;
 create function pg_temp.sig() returns text language sql as $$ select 'data:image/png;base64,iVBORw0KGgo=' $$;
 grant execute on function pg_temp.sig() to authenticated, anon;
+-- Owner 1's one box (0036), placed a minute ago.
+create function pg_temp.marks() returns jsonb language sql as $$
+  select jsonb_build_array(jsonb_build_object('field', '0-a', 'image', pg_temp.sig(), 'placedAt', now() - interval '1 minute'))
+$$;
+grant execute on function pg_temp.marks() to authenticated, anon;
 
 -- ============================================================ Cancel period and holidays (0034)
 select is((select count(*) from public.us_federal_holidays(2027))::int, 11, 'eleven federal holidays a year');
@@ -102,13 +107,23 @@ select is((select count(*) from customer_documents)::int, 0, 'another company do
 select pg_temp.as_user('2');
 select throws_ok($$ select public.sign_customer_document_as_rep('c5350000-0000-4000-a000-000000000001', 'Sal', pg_temp.sig(), null) $$,
   'CD409', null, 'the rep signs after the owners');
-select throws_ok($$ select public.sign_customer_document_in_person('c5350000-0000-4000-a000-000000000001', 'owner1', 'Hal', 'not a picture', null) $$,
+select throws_ok($$ select public.sign_customer_document_in_person('c5350000-0000-4000-a000-000000000001', 'owner1', 'Hal', 'not a picture', null, pg_temp.marks()) $$,
   'CD422', null, 'a signature must be a picture');
-select lives_ok($$ select public.sign_customer_document_in_person('c5350000-0000-4000-a000-000000000001', 'owner1', 'Hal', pg_temp.sig(), pg_temp.sig()) $$,
+select throws_ok($$ select public.sign_customer_document_in_person('c5350000-0000-4000-a000-000000000001', 'owner1', 'Hal', pg_temp.sig(), null, '[]') $$,
+  'CD422', null, 'every one of the owner''s boxes must be signed');
+select throws_ok($$ select public.sign_customer_document_in_person('c5350000-0000-4000-a000-000000000001', 'owner1', 'Hal', pg_temp.sig(), null,
+    pg_temp.marks() || jsonb_build_array(jsonb_build_object('field', '0-z', 'image', pg_temp.sig()))) $$,
+  'CD422', null, 'and only the owner''s own boxes');
+select throws_ok($$ select public.sign_customer_document_in_person('c5350000-0000-4000-a000-000000000001', 'owner1', 'Hal', pg_temp.sig(), null,
+    jsonb_build_array(jsonb_build_object('field', '0-a', 'image', 'not a picture'))) $$,
+  'CD422', null, 'each box needs a picture');
+select lives_ok($$ select public.sign_customer_document_in_person('c5350000-0000-4000-a000-000000000001', 'owner1', 'Hal', pg_temp.sig(), pg_temp.sig(), pg_temp.marks()) $$,
   'Owner 1 signs on the rep''s phone');
+select ok((select count(*) = 1 and bool_and(field_id = '0-a' and kind = 'signature' and placed_at < now()) from customer_document_marks),
+  'the box is saved with the time it was placed');
 select ok((select contract_date is not null and cancel_by > contract_date from customer_documents),
   'Owner 1''s signature sets the contract date and the last day to cancel');
-select throws_ok($$ select public.sign_customer_document_in_person('c5350000-0000-4000-a000-000000000001', 'owner1', 'Hal', pg_temp.sig(), null) $$,
+select throws_ok($$ select public.sign_customer_document_in_person('c5350000-0000-4000-a000-000000000001', 'owner1', 'Hal', pg_temp.sig(), null, pg_temp.marks()) $$,
   'CD409', null, 'nobody signs twice');
 select is((select count(*) from notifications where kind = 'contract_sign')::int, 1, 'the rep gets a notice that it''s their turn');
 select lives_ok($$ select public.sign_customer_document_as_rep('c5350000-0000-4000-a000-000000000001', 'Sal', pg_temp.sig(), null) $$,
@@ -138,7 +153,7 @@ select lives_ok($$ select public.create_customer_sign_link('c5350000-0000-4000-a
 reset role;
 set local role anon;
 select is((select state from public.open_customer_sign_link('tok-1')), 'sign', 'the link opens for signing without signing in');
-select lives_ok($$ select public.sign_customer_document_by_link('tok-1', 'Hal', pg_temp.sig(), null) $$, 'Owner 1 signs with the link');
+select lives_ok($$ select public.sign_customer_document_by_link('tok-1', 'Hal', pg_temp.sig(), null, pg_temp.marks()) $$, 'Owner 1 signs with the link');
 select is((select state from public.open_customer_sign_link('tok-1')), 'signed', 'then the link says it''s signed');
 
 select * from finish();
