@@ -16,7 +16,7 @@ type Result = { error: string } | undefined;
 
 const NOT_ALLOWED = { error: "You don't have permission to change sales settings." };
 const GONE = { error: "That contract no longer exists." };
-const USED = { error: "Documents were made from this contract, so its boxes can't change. Upload the PDF again to start a new one." };
+const USED = { error: "Documents were made from this contract, so its PDF can't change. Upload the new PDF as a new contract." };
 const isId = (value: unknown) => z.uuid().safeParse(value).success;
 
 async function salesManager() {
@@ -79,7 +79,7 @@ export async function saveContractFields(templateId: string, fields: ContractFie
   const { companyId } = me.membership;
   const template = await getContractTemplate(companyId, templateId);
   if (!template) return GONE;
-  if (template.used) return USED;
+  // Used contracts can still change their boxes (0037): documents already made keep their own copy.
   if (parsed.data.some((f) => f.page >= template.pages.length)) return { error: "A box is on a page this PDF doesn't have." };
 
   const supabase = await createClient();

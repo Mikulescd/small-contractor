@@ -2,7 +2,7 @@
 -- Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role)
 select ('c9330000-0000-4000-a000-00000000000' || n)::uuid, 'ct-' || n || '@test.local', now(), 'authenticated', 'authenticated'
@@ -45,12 +45,14 @@ select is((select count(*) from contract_templates)::int, 0, 'crew don''t');
 select pg_temp.as_user('4');
 select is((select count(*) from contract_templates)::int, 0, 'another company doesn''t');
 
--- Once used: frozen, can be renamed or retired, not deleted.
+-- Once used: its PDF can't change (0037: its boxes can), it can be renamed or retired, not deleted.
 reset role;
 update contract_templates set used_at = now();
 set local role authenticated;
 select pg_temp.as_user('1');
-select throws_ok($$ update contract_templates set fields = '[]' $$, 'CT410', null, 'a used template''s boxes are frozen');
+select lives_ok($$ update contract_templates set fields = '[]' $$, 'a used template''s boxes can still change');
+select throws_ok($$ update contract_templates set pages = '[{"w":612,"h":792},{"w":612,"h":792}]' $$, 'CT410', null,
+  'but not its PDF');
 select lives_ok($$ update contract_templates set name = 'Insurance contract 2027', position = 3 $$, 'it can still be renamed and moved');
 update contract_templates set used_at = null;
 select isnt((select used_at from contract_templates), null, 'and it stays used');

@@ -28,8 +28,6 @@ type Props = {
   pages: PageSize[];
   fields: ContractField[];
   items: ScopeItem[];
-  /** Documents were made from it: show the boxes, but they can't change. */
-  locked: boolean;
 };
 
 const COLORS = {
@@ -54,7 +52,7 @@ function otherOwner(key: ContractKey): ContractKey | null {
 }
 
 /** Boxes on a customer contract. */
-export function ContractFieldEditor({ templateId, pdfUrl, pages, fields, items, locked }: Props) {
+export function ContractFieldEditor({ templateId, pdfUrl, pages, fields, items }: Props) {
   const choices: BoxChoice<ContractField>[] = contractChoices(items).map((c) => ({
     key: c.key,
     label: c.label,
@@ -82,8 +80,9 @@ export function ContractFieldEditor({ templateId, pdfUrl, pages, fields, items, 
       pdfUrl={pdfUrl}
       pages={pages}
       boxes={fields}
-      locked={locked}
-      lockedNote="Documents were made from this contract, so its boxes can't change. To change them, upload the PDF again in Sales settings."
+      // Always editable: documents already made keep their own copy of the boxes.
+      locked={false}
+      lockedNote=""
       choices={choices}
       labelOf={(f) => contractFieldLabel(f, items)}
       colorOf={colorOf}

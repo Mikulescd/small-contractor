@@ -200,4 +200,19 @@ test("a customer signs a contract by link, then the rep and the company, and the
     "aria-pressed",
     "true",
   );
+
+  // The used contract's boxes can still change; the signed document keeps its own.
+  await page.goto("/settings");
+  await main(page).getByText("Sales settings", { exact: true }).click();
+  await main(page).getByRole("region", { name: "Customer contracts" }).getByRole("link", { name: "Edit boxes" }).click();
+  const tips = main(page).getByRole("complementary", { name: "Tips for this contract" });
+  await expect(tips.getByText(/add an Owner 2 box yourself next to each Owner 1/i)).toBeVisible();
+  await expect(tips.getByText(/Documents already made or signed keep the boxes they were made with/)).toBeVisible();
+  await expect(main(page).locator('[aria-busy="false"]')).toHaveCount(1);
+  await main(page).getByRole("button", { name: "Owner 1: date signed box", exact: true }).click();
+  await main(page).getByRole("button", { name: "Delete box" }).click();
+  await page.getByRole("button", { name: "Save boxes" }).click();
+  await expect(main(page).getByText("Boxes saved.")).toBeVisible();
+  await page.goto(docUrl);
+  await expect(main(page).getByRole("heading", { name: "Signed by everyone" })).toBeVisible();
 });

@@ -3,7 +3,7 @@
 -- Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(43);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role)
 select ('c9350000-0000-4000-a000-00000000000' || n)::uuid, 'doc-' || n || '@test.local', now(), 'authenticated', 'authenticated'
@@ -97,7 +97,7 @@ select throws_ok($$ insert into customer_documents (id, company_id, job_id, titl
   'c9350000-0000-4000-a000-000000000002', '{}', '[{"w":1,"h":1}]', '[]',
   'c8350000-0000-4000-a000-00000000000a/documents/c5350000-0000-4000-a000-000000000003/c6350000-0000-4000-a000-000000000001.pdf', repeat('b', 64)) $$,
   '42501', null, 'nobody writes documents directly');
-select isnt((select used_at from contract_templates), null, 'the template is now used (frozen)');
+select isnt((select used_at from contract_templates), null, 'the template is now used');
 select pg_temp.as_user('3');
 select is((select count(*) from customer_documents)::int, 0, 'crew don''t see documents');
 select pg_temp.as_user('5');
@@ -155,6 +155,14 @@ set local role anon;
 select is((select state from public.open_customer_sign_link('tok-1')), 'sign', 'the link opens for signing without signing in');
 select lives_ok($$ select public.sign_customer_document_by_link('tok-1', 'Hal', pg_temp.sig(), null, pg_temp.marks()) $$, 'Owner 1 signs with the link');
 select is((select state from public.open_customer_sign_link('tok-1')), 'signed', 'then the link says it''s signed');
+
+-- Changing the contract's boxes afterward (0037) leaves documents already made as they were.
+reset role;
+set local role authenticated;
+select pg_temp.as_user('1');
+update contract_templates set fields = '[{"id":"b","key":"owner1_signature","page":0,"x":0.5,"y":0.5,"w":0.3,"h":0.05}]';
+select ok((select bool_and(fields = '[{"id":"0-a","key":"owner1_signature","page":0,"x":0.1,"y":0.1,"w":0.3,"h":0.05}]'::jsonb)
+  from customer_documents), 'documents keep their own boxes when the contract changes');
 
 select * from finish();
 rollback;

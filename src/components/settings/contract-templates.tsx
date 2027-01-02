@@ -176,7 +176,7 @@ function ContractTemplateCard({ template: t, first, last }: { template: Contract
       ) : null}
       <div className="grid grid-cols-2 gap-2">
         <Link href={`/settings/contracts/${t.id}`} className={buttonVariants({ variant: "outline", size: "touch" })}>
-          {t.used ? "See boxes" : "Place boxes"}
+          {t.used ? "Edit boxes" : "Place boxes"}
         </Link>
         <Button type="button" variant="outline" size="touch" disabled={pending} onClick={remove}>
           Remove
